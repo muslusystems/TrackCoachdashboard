@@ -1,7 +1,8 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
-const SESSION_COOKIE = "trackcoach_session";
+export const SESSION_COOKIE = "trackcoach_session";
+export const SESSION_DAYS = 90;
 const secret = new TextEncoder().encode(
   process.env.SESSION_SECRET || "dev-secret-change-me"
 );
@@ -16,7 +17,7 @@ export async function createSession(payload: SessionPayload) {
   const token = await new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("30d")
+    .setExpirationTime(`${SESSION_DAYS}d`)
     .sign(secret);
 
   cookies().set(SESSION_COOKIE, token, {
@@ -24,7 +25,7 @@ export async function createSession(payload: SessionPayload) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: 60 * 60 * 24 * SESSION_DAYS,
   });
 }
 
