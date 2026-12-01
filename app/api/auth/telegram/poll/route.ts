@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { createSession } from "@/lib/session";
 
-const EXPIRY_MS = 3 * 60 * 1000; // 3 dakika
+const EXPIRY_MS = 10 * 60 * 1000; // 10 dakika
 
 export async function GET(request: NextRequest) {
   const nonce = request.nextUrl.searchParams.get("nonce");

@@ -3,6 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
+const NONCE_KEY = "trackcoach_login_nonce";
+
+function saveNonce(n: string | null) {
+  try {
+    if (n) localStorage.setItem(NONCE_KEY, n);
+    else localStorage.removeItem(NONCE_KEY);
+  } catch {}
+}
+function loadNonce(): string | null {
+  try {
+    return localStorage.getItem(NONCE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 type LoginState = "idle" | "waiting" | "expired" | "error";
 
 export default function LoginPage() {
@@ -31,25 +47,61 @@ export default function LoginPage() {
       window.location.href = data.deepLink;
     }
 
-    pollTimer.current = setInterval(async () => {
-      if (!nonceRef.current) return;
-      const pollRes = await fetch(
-        `/api/auth/telegram/poll?nonce=${nonceRef.current}`
-      );
-      const pollData = await pollRes.json();
+    saveNonce(data.nonce);
+    startPolling();
+  }
 
+  async function checkOnce() {
+    if (!nonceRef.current) return;
+    try {
+      const pollRes = await fetch(`/api/auth/telegram/poll?nonce=${nonceRef.current}`);
+      const pollData = await pollRes.json();
       if (pollData.status === "confirmed") {
         stopPolling();
+        saveNonce(null);
         router.push("/ogrenciler");
       } else if (pollData.status === "expired" || pollData.status === "not_found") {
         stopPolling();
+        saveNonce(null);
         setState("expired");
       }
-    }, 2000);
+    } catch {
+      // ağ geçici olarak yoksa bir sonraki denemede tekrar bakılır
+    }
   }
 
+  function startPolling() {
+    stopPolling();
+    pollTimer.current = setInterval(checkOnce, 2000);
+  }
+
+  // Telegram'a gidip dönünce sayfa yeniden yüklenmiş ya da arka planda dondurulmuş olabilir:
+  // bekleyen girişi hatırla ve uygulama öne gelir gelmez hemen kontrol et.
   useEffect(() => {
-    return () => stopPolling();
+    const saved = loadNonce();
+    if (saved) {
+      nonceRef.current = saved;
+      setState("waiting");
+      checkOnce().then(() => {
+        if (nonceRef.current) startPolling();
+      });
+    }
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && nonceRef.current) {
+        checkOnce();
+        startPolling();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      stopPolling();
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const qrSrc = deepLink
