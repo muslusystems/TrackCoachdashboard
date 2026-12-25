@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // n8n (öğrenci botu): davet linkiyle gelen kişinin daha önce silinmiş kaydı varsa geri açar.
 // Gövde: { studentTelegramId, coachId }  →  { restored: boolean }
 // Geri açılan kayıt: deleted_at boşalır, yeni koça bağlanır, sınıf sıfırlanır (koç yeniden seçer),
-// lisans yeni kayıttaki gibi 30 gün.
+// plan sıfırlanır: yeni koç kredi tanımlayana kadar erişim kapalı (dünün tarihi).
 export async function POST(req: Request) {
   if (!checkSecret(req)) return new Response("Yetkisiz", { status: 401 });
   const b = await req.json().catch(() => null);
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!rows || !rows[0]) return NextResponse.json({ restored: false });
 
-  const license = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const license = new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10);
   const { error: uErr } = await supabaseAdmin
     .from("students")
     .update({
@@ -35,6 +35,7 @@ export async function POST(req: Request) {
       class_id: null,
       status: "active",
       license_end_date: license,
+      plan_questions: null,
     })
     .eq("id", rows[0].id);
   if (uErr) return NextResponse.json({ error: uErr.message }, { status: 500 });

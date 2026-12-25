@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       coach_id: session.coachId,
       class_id: body.class_id || null,
       status: "active",
-      license_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      license_end_date: new Date(Date.now() - 24 * 60 * 60 * 1000)
         .toISOString()
         .slice(0, 10),
     })
