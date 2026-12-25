@@ -38,7 +38,11 @@ function planDurumu(s: StudentRow) {
   const end = new Date(s.license_end_date + "T00:00:00");
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  if (end < today) return { text: "Süresi doldu", cls: "text-pending-700" };
+  if (end < today) {
+    return s.plan_questions
+      ? { text: "Süresi doldu", cls: "text-pending-700" }
+      : { text: "Plan yok", cls: "text-ink-400" };
+  }
   return { text: "Aktif", cls: "text-progress-700" };
 }
 
