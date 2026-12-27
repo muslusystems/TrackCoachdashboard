@@ -20,11 +20,21 @@ function loadNonce(): string | null {
 }
 
 type LoginState = "idle" | "waiting" | "expired" | "error";
+type Role = "coach" | "student";
+const ROLE_KEY = "trackcoach_login_role";
+function loadRole(): Role {
+  try {
+    return localStorage.getItem(ROLE_KEY) === "student" ? "student" : "coach";
+  } catch {
+    return "coach";
+  }
+}
 
 export default function LoginPage() {
   const router = useRouter();
   const [state, setState] = useState<LoginState>("idle");
   const [deepLink, setDeepLink] = useState<string | null>(null);
+  const [role, setRole] = useState<Role>("coach");
   const nonceRef = useRef<string | null>(null);
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -34,7 +44,11 @@ export default function LoginPage() {
 
   async function startLogin() {
     setState("waiting");
-    const res = await fetch("/api/auth/telegram/start", { method: "POST" });
+    const res = await fetch("/api/auth/telegram/start", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ role }),
+    });
     if (!res.ok) {
       setState("error");
       return;
@@ -48,6 +62,9 @@ export default function LoginPage() {
     }
 
     saveNonce(data.nonce);
+    try {
+      localStorage.setItem(ROLE_KEY, role);
+    } catch {}
     startPolling();
   }
 
@@ -59,7 +76,7 @@ export default function LoginPage() {
       if (pollData.status === "confirmed") {
         stopPolling();
         saveNonce(null);
-        router.push("/ogrenciler");
+        router.push(pollData.role === "student" ? "/ogrenci" : "/ogrenciler");
       } else if (pollData.status === "expired" || pollData.status === "not_found") {
         stopPolling();
         saveNonce(null);
@@ -80,6 +97,7 @@ export default function LoginPage() {
   useEffect(() => {
     const saved = loadNonce();
     if (saved) {
+      setRole(loadRole());
       nonceRef.current = saved;
       setState("waiting");
       checkOnce().then(() => {
@@ -118,8 +136,34 @@ export default function LoginPage() {
           TrackCoach
         </h1>
         <p className="mt-2 text-sm text-ink-400">
-          Koç panelinize erişmek için Telegram hesabınızla giriş yapın.
+          {role === "student"
+            ? "Ödevlerine ulaşmak için Telegram hesabınla giriş yap."
+            : "Koç panelinize erişmek için Telegram hesabınızla giriş yapın."}
         </p>
+
+        {state === "idle" && (
+          <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-ink-50 p-1 text-sm" role="group" aria-label="Giriş türü">
+            {(
+              [
+                ["coach", "Koç"],
+                ["student", "Öğrenci"],
+              ] as [Role, string][]
+            ).map(([r, label]) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRole(r)}
+                aria-pressed={role === r}
+                className={
+                  "rounded-lg px-3 py-2 font-medium transition-colors " +
+                  (role === r ? "bg-white text-ink-900 shadow-card" : "text-ink-400 hover:text-ink-600")
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {state === "idle" && (
           <button
@@ -183,8 +227,9 @@ export default function LoginPage() {
         )}
 
         <p className="mt-6 text-xs text-ink-400">
-          Sisteme kayıtlı olmayan bir Telegram hesabıyla giriş yapamazsınız —
-          önce admin bot üzerinden kayıt olun.
+          {role === "student"
+            ? "Giriş için koçunun gönderdiği davet linkiyle öğrenci botuna kayıtlı olman gerekir."
+            : "Sisteme kayıtlı olmayan bir Telegram hesabıyla giriş yapamazsınız — önce admin bot üzerinden kayıt olun."}
         </p>
       </div>
     </main>
