@@ -1,0 +1,49 @@
+import { getStudentSession } from "@/lib/session";
+import { getStudentData, fmtDay } from "@/lib/studentData";
+import { Card, CardContent } from "@/components/ui/card";
+
+export const dynamic = "force-dynamic";
+
+export default async function SubmissionsPage() {
+  const session = (await getStudentSession())!;
+  const d = await getStudentData(session.studentId);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="font-display text-2xl font-semibold text-ink-900">Teslim edilenler</h1>
+        <p className="mt-1 text-sm text-ink-400">Teslim ettiğin ödevler ve sonuçları, en yeni üstte.</p>
+      </div>
+      <Card>
+        <CardContent className="p-0">
+          {d.submissions.length === 0 ? (
+            <p className="p-6 text-center text-sm text-ink-400">Henüz teslim ettiğin ödev yok.</p>
+          ) : (
+            <ul className="divide-y divide-ink-100">
+              {d.submissions.map((s, i) => (
+                <li key={i} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1 basis-48">
+                    <p className="font-medium text-ink-900">{s.title}</p>
+                    <p className="text-xs text-ink-400">
+                      {s.lesson} · {fmtDay(s.createdAt)}
+                    </p>
+                  </div>
+                  {s.correct == null ? (
+                    <span className="rounded-full bg-ink-50 px-2.5 py-0.5 text-xs font-medium text-ink-600">Sonuç yok</span>
+                  ) : (
+                    <div className="text-right text-sm">
+                      <p className="font-medium text-ink-900">
+                        {s.correct} doğru, {s.wrong} yanlış
+                      </p>
+                      <p className="text-xs text-ink-400">%{s.pct}</p>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
