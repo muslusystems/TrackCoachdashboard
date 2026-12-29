@@ -124,6 +124,9 @@ export default function TestSolver(props: {
           <a href={`${url}/pdf`} target="_blank" rel="noreferrer" className="inline-block rounded-md border border-ink-200 px-3 py-2 text-sm text-ink-900 md:hidden">
             Soru PDF'ini aç
           </a>
+          <a href={`/api/odev-indir/${props.id}`} className="ml-2 inline-block rounded-md bg-signal-500 px-3 py-2 text-sm font-semibold text-white hover:bg-signal-600 md:ml-0">
+            Soru PDF'ini indir
+          </a>
         </div>
         <div className="rounded-lg border border-ink-100 bg-white p-3 lg:max-h-[75vh] lg:overflow-y-auto">
           <ul className="space-y-2">
