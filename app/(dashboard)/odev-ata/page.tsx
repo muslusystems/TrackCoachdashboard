@@ -28,6 +28,8 @@ export default function OdevAtaPage() {
   const [description, setDescription] = useState("");
   const [answerKey, setAnswerKey] = useState("");
   const [online, setOnline] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [readNote, setReadNote] = useState("");
   const [duration, setDuration] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [targetType, setTargetType] = useState<"class" | "students">("class");
@@ -123,6 +125,31 @@ export default function OdevAtaPage() {
   }
 
   const filteredTopics = topics.filter((t) => t.lesson_id === lessonId);
+
+  async function readKeyFromFile() {
+    if (!answerFile) return;
+    setReading(true);
+    setReadNote("");
+    try {
+      const fd = new FormData();
+      fd.set("file", answerFile);
+      const r = await fetch("/api/anahtar-oku", { method: "POST", body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (!j.ok) {
+        setReadNote(j.error || "Anahtar okunamadı.");
+      } else {
+        setAnswerKey(j.text);
+        setReadNote(
+          `${j.count} cevap okundu. Lütfen kontrol et, yanlış okunanı düzelt.` +
+            (j.uncertain?.length ? ` Emin olunamayan sorular: ${j.uncertain.join(", ")} (eklemelisin).` : "")
+        );
+      }
+    } catch {
+      setReadNote("Anahtar okunamadı.");
+    } finally {
+      setReading(false);
+    }
+  }
 
   async function handleSubmit() {
     setResult(null);
@@ -508,6 +535,14 @@ export default function OdevAtaPage() {
                 className="flex h-10 w-full rounded-md border border-ink-200 bg-white px-3 py-2 text-sm"
               />
             )}
+            {answerFile && online && (
+              <div className="mt-2">
+                <Button type="button" variant="secondary" onClick={readKeyFromFile} disabled={reading}>
+                  {reading ? "Okunuyor…" : "Dosyadan cevap anahtarını oku"}
+                </Button>
+              </div>
+            )}
+            {readNote && <p className="mt-1 text-xs text-ink-600">{readNote}</p>}
           </div>
         </CardContent>
       </Card>
