@@ -86,7 +86,7 @@ export default function TestSolver(props: {
         <h1 className="font-display text-2xl font-semibold text-ink-900">{props.title}</h1>
         <p className="text-sm text-ink-600">
           {props.numbers.length} soru, 5 seçenek (A–E).{" "}
-          {props.durationMinutes ? `Süre: ${props.durationMinutes} dakika. Başlatınca süre işler ve geri alınamaz.` : "Süre sınırı yok."}
+          {props.durationMinutes ? `Süre: ${props.durationMinutes} dakika. Başlatınca süre işler ve geri alınamaz; süre bitince optik form kilitlenir ve işaretlediklerin otomatik teslim edilir.` : "Süre sınırı yok, istediğin zaman işaretleyip teslim edebilirsin."}
         </p>
         {err && <p className="text-sm text-red-600">{err}</p>}
         <button onClick={start} disabled={busy} className="rounded-md bg-signal-500 px-4 py-2 text-sm font-semibold text-white hover:bg-signal-600 disabled:opacity-50">
