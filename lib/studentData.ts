@@ -10,6 +10,7 @@ export type StudentAssignment = {
   due: string | null;
   lesson: string;
   overdue: boolean;
+  online: boolean;
 };
 export type StudentSubmission = {
   assignmentId: string | null;
@@ -41,7 +42,7 @@ export async function getStudentData(studentId: string): Promise<StudentData> {
     supabaseAdmin.from("students").select("license_end_date, plan_questions").eq("id", studentId).maybeSingle(),
     supabaseAdmin
       .from("student_assignments")
-      .select("id, status, assignment_id, created_at, assignments(title, due_date, lesson_id, deleted_at)")
+      .select("id, status, assignment_id, created_at, assignments(title, due_date, lesson_id, deleted_at, mode)")
       .eq("student_id", studentId)
       .order("created_at", { ascending: false })
       .limit(300),
@@ -89,6 +90,7 @@ export async function getStudentData(studentId: string): Promise<StudentData> {
       due: r.a.due_date ?? null,
       lesson: (r.a.lesson_id && lessonName[r.a.lesson_id]) || "Derssiz",
       overdue: !!r.a.due_date && String(r.a.due_date).slice(0, 10) < today,
+      online: r.a.mode === "online",
     }))
     .sort((x, y) => (x.due || "9999").localeCompare(y.due || "9999"));
 
