@@ -162,8 +162,12 @@ function ExamView(p: {
     <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
       <div className="rounded-lg border border-ink-100 bg-white p-4">
         <p className="mb-2 text-xs font-semibold text-ink-400">Soru {p.cur + 1} / {p.questions.length}</p>
-        <p className="whitespace-pre-wrap text-base leading-relaxed text-ink-900">{q.text}</p>
-        {q.has_figure && <p className="mt-2 text-xs text-amber-700">Bu soruda şekil/grafik olabilir; gerekirse koçuna sor.</p>}
+        {q.text && <p className="whitespace-pre-wrap text-base leading-relaxed text-ink-900">{q.text}</p>}
+        {q.image && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={q.image} alt={`Soru ${q.n} görseli`} className="mt-3 max-h-[60vh] max-w-full rounded border border-ink-100" />
+        )}
+        {q.has_figure && !q.image && <p className="mt-2 text-xs text-amber-700">Bu soruda şekil/grafik olabilir; gerekirse koçuna sor.</p>}
         <div className="mt-4 space-y-2">
           {(["A", "B", "C", "D", "E"] as const).map((o) => (
             <button

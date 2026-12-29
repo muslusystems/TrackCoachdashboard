@@ -3,6 +3,7 @@ export type Question = {
   text: string;
   options: { A: string; B: string; C: string; D: string; E: string };
   has_figure?: boolean;
+  image?: string; // data:image/jpeg;base64,... (şekil/grafik için)
 };
 
 const L = ["A", "B", "C", "D", "E"] as const;
@@ -19,7 +20,8 @@ export function cleanQuestions(raw: unknown): Question[] | null {
     const o = q?.options || {};
     const options = {} as Question["options"];
     for (const k of L) options[k] = String(o[k] ?? "").slice(0, 600);
-    out.push({ n, text: String(q?.text ?? "").slice(0, 4000), options, has_figure: !!q?.has_figure });
+    const image = typeof q?.image === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(q.image) && q.image.length <= 700_000 ? q.image : undefined;
+    out.push({ n, text: String(q?.text ?? "").slice(0, 4000), options, has_figure: !!q?.has_figure, ...(image ? { image } : {}) });
   }
   return out.sort((a, b) => a.n - b.n);
 }

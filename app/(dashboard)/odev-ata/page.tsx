@@ -176,7 +176,7 @@ export default function OdevAtaPage() {
         setQNote(j.error || "Sorular okunamadı.");
       } else {
         setQuestions(j.questions);
-        setQNote(`${j.count} soru okundu. Aşağıda her soruyu kontrol et, yanlış okunanı düzelt (sarı olanlar eksik).`);
+        setQNote(`${j.count} soru okundu. Aşağıda her soruyu kontrol et, yanlış okunanı düzelt (sarı olanlar eksik; şekilli sorulara görsel ekle).`);
       }
     } catch {
       setQNote("Sorular okunamadı.");
@@ -229,7 +229,7 @@ export default function OdevAtaPage() {
         return;
       }
       if (questions) {
-        const bad = questions.filter((q) => !q.text.trim() || (["A", "B", "C", "D", "E"] as const).some((k) => !q.options[k].trim())).map((q) => q.n);
+        const bad = questions.filter((q) => q.image ? false : !q.text.trim() || (["A", "B", "C", "D", "E"] as const).some((k) => !q.options[k].trim())).map((q) => q.n);
         if (bad.length) {
           setResult({ ok: false, message: `Şu sorularda metin veya şık eksik: ${bad.join(", ")}. Düzelt ya da sil.` });
           return;
