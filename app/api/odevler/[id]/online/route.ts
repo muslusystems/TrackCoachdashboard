@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getSession } from "@/lib/session";
 import { isValidKey } from "@/lib/answerKey";
+import { cleanQuestions } from "@/lib/questions";
 
 // Koç, atanmış bir ödevi online teste çevirir (cevap anahtarı + opsiyonel süre).
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
@@ -12,9 +13,14 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
   const dur = Number(body.durationMinutes);
   const duration = Number.isFinite(dur) && dur >= 1 && dur <= 600 ? Math.round(dur) : null;
 
+  let questions = null;
+  if (body.questions != null) {
+    questions = cleanQuestions(body.questions);
+    if (!questions) return NextResponse.json({ error: "Geçersiz sorular" }, { status: 400 });
+  }
   const { data, error } = await supabaseAdmin
     .from("assignments")
-    .update({ mode: "online", answer_key_json: body.answerKey, duration_minutes: duration })
+    .update({ mode: "online", answer_key_json: body.answerKey, duration_minutes: duration, questions_json: questions })
     .eq("id", params.id)
     .eq("coach_id", session.coachId)
     .select("id")

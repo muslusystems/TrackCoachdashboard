@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getStudentSession } from "@/lib/session";
 import TestSolver from "./TestSolver";
+import { cleanQuestions } from "@/lib/questions";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export default async function TestPage({ params }: { params: { id: string } }) {
   if (!s) redirect("/login");
   const { data: a } = await supabaseAdmin
     .from("assignments")
-    .select("id, title, mode, answer_key_json, duration_minutes, deleted_at")
+    .select("id, title, mode, answer_key_json, duration_minutes, questions_json, deleted_at")
     .eq("id", params.id)
     .maybeSingle();
   const { data: sa } = await supabaseAdmin
@@ -44,6 +45,7 @@ export default async function TestPage({ params }: { params: { id: string } }) {
       id={a.id}
       title={a.title}
       numbers={numbers}
+      questions={cleanQuestions(a.questions_json)}
       durationMinutes={a.duration_minutes ?? null}
       startedAt={sa.started_at ?? null}
       deadlineAt={sa.deadline_at ?? null}
