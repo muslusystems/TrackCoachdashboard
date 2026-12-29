@@ -53,11 +53,11 @@ export default async function PendingPage() {
         </CardContent>
       </Card>
       <p className="text-xs text-ink-400">
-        Ödevi indirmek ve fotoğrafla teslim etmek için şimdilik{" "}
+        Online testleri burada çözersin. Fotoğrafla teslim edilen ödevler için{" "}
         <a className="text-signal-700 underline" href={`https://t.me/${botUser}`}>
           öğrenci botunu
         </a>{" "}
-        kullan. Uygulama içinden çözme yakında eklenecek.
+        kullan.
       </p>
     </div>
   );
