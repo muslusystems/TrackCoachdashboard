@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { parseAnswerKey } from "@/lib/answerKey";
+import type { Question } from "@/lib/questions";
+import QuestionEditor from "@/components/QuestionEditor";
 
 type ClassOption = { id: string; class_name: string };
 type StudentOption = { id: string; name_surname: string; class_id: string | null };
@@ -29,6 +31,9 @@ export default function OdevAtaPage() {
   const [answerKey, setAnswerKey] = useState("");
   const [online, setOnline] = useState(false);
   const [reading, setReading] = useState(false);
+  const [questions, setQuestions] = useState<Question[] | null>(null);
+  const [readingQ, setReadingQ] = useState(false);
+  const [qNote, setQNote] = useState("");
   const [readNote, setReadNote] = useState("");
   const [duration, setDuration] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -151,6 +156,35 @@ export default function OdevAtaPage() {
     }
   }
 
+  async function readQuestionsFromPdf() {
+    if (!file) return;
+    setReadingQ(true);
+    setQNote("");
+    try {
+      const webhookUrl = process.env.NEXT_PUBLIC_N8N_ODEV_ATA_WEBHOOK_URL;
+      const secret = process.env.NEXT_PUBLIC_TRACKCOACH_WEBHOOK_SECRET;
+      if (!webhookUrl || !secret) throw new Error("Sunucu ayarı eksik");
+      const fd = new FormData();
+      fd.set("data", file);
+      const r = await fetch(webhookUrl.replace(/[^/]+\/?$/, "sorulari-oku"), {
+        method: "POST",
+        headers: { "x-trackcoach-secret": secret },
+        body: fd,
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!j.ok) {
+        setQNote(j.error || "Sorular okunamadı.");
+      } else {
+        setQuestions(j.questions);
+        setQNote(`${j.count} soru okundu. Aşağıda her soruyu kontrol et, yanlış okunanı düzelt (sarı olanlar eksik).`);
+      }
+    } catch {
+      setQNote("Sorular okunamadı.");
+    } finally {
+      setReadingQ(false);
+    }
+  }
+
   async function handleSubmit() {
     setResult(null);
 
@@ -194,7 +228,26 @@ export default function OdevAtaPage() {
         });
         return;
       }
-      if (!window.confirm(`${parsedKey.count} soruluk online test olarak atanacak. Anahtar doğru mu?`)) return;
+      if (questions) {
+        const bad = questions.filter((q) => !q.text.trim() || (["A", "B", "C", "D", "E"] as const).some((k) => !q.options[k].trim())).map((q) => q.n);
+        if (bad.length) {
+          setResult({ ok: false, message: `Şu sorularda metin veya şık eksik: ${bad.join(", ")}. Düzelt ya da sil.` });
+          return;
+        }
+        const qn = new Set(questions.map((q) => String(q.n)));
+        const keyOnly = Object.keys(parsedKey.key).filter((n) => !qn.has(n));
+        const qOnly = questions.filter((q) => !parsedKey.key[String(q.n)]).map((q) => q.n);
+        if (keyOnly.length || qOnly.length) {
+          setResult({
+            ok: false,
+            message:
+              (keyOnly.length ? `Anahtarda olup soruda olmayan: ${keyOnly.join(", ")}. ` : "") +
+              (qOnly.length ? `Soruda olup anahtarda olmayan: ${qOnly.join(", ")}.` : ""),
+          });
+          return;
+        }
+      } else if (!window.confirm("Sorular okunmadı. Bu test öğrencide PDF + optik form olarak açılacak. Devam edilsin mi?")) return;
+      if (!window.confirm(`${parsedKey.count} soruluk online test olarak atanacak. Anahtar ve sorular doğru mu?`)) return;
     }
     if (!online && !answerKey.trim() && !answerFile) {
       const ok = window.confirm(
@@ -254,7 +307,7 @@ export default function OdevAtaPage() {
           ? await fetch(`/api/odevler/${id}/online`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ answerKey: parsedKey.key, durationMinutes: duration ? Number(duration) : null }),
+              body: JSON.stringify({ answerKey: parsedKey.key, durationMinutes: duration ? Number(duration) : null, questions }),
             })
           : null;
         if (!r2 || !r2.ok) onlineNote = " Ancak online test ayarı kaydedilemedi; ödev fotoğraf teslimli olarak kaldı.";
@@ -270,6 +323,8 @@ export default function OdevAtaPage() {
       setDescription("");
       setAnswerKey("");
       setOnline(false);
+      setQuestions(null);
+      setQNote("");
       setDuration("");
       setDueDate("");
       setSelectedStudents([]);
@@ -509,6 +564,14 @@ export default function OdevAtaPage() {
                   {parseAnswerKey(answerKey).missing.length ? ` (eksik: ${parseAnswerKey(answerKey).missing.join(", ")})` : ""}.
                 </p>
                 <Input type="number" min={1} max={600} value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="Süre (dakika, boş = sınırsız)" />
+                <div className="pt-1">
+                  <Button type="button" variant="secondary" onClick={readQuestionsFromPdf} disabled={readingQ || !file}>
+                    {readingQ ? "Sorular okunuyor (1-2 dk)…" : "Soruları PDF'ten oku (soru soru sınav)"}
+                  </Button>
+                  {!file && <p className="mt-1 text-xs text-ink-400">Önce yukarıdan soru PDF'ini seç.</p>}
+                  {qNote && <p className="mt-1 text-xs text-ink-600">{qNote}</p>}
+                </div>
+                {questions && <QuestionEditor questions={questions} onChange={setQuestions} />}
               </div>
             )}
           </div>
