@@ -191,6 +191,7 @@ export default function OdevAtaPage() {
       formData.set("description", description);
       formData.set("answerKey", answerKey);
       formData.set("assignmentType", "pdf");
+      if (online) formData.set("mode", "online");
       formData.set("dueDate", dueDate);
       formData.set("lessonId", lessonId);
       formData.set("topicId", topicId);
