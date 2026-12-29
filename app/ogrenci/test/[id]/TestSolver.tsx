@@ -86,7 +86,7 @@ export default function TestSolver(props: {
         <h1 className="font-display text-2xl font-semibold text-ink-900">{props.title}</h1>
         <p className="text-sm text-ink-600">
           {props.numbers.length} soru, 5 seçenek (A–E).{" "}
-          {props.durationMinutes ? `Süre: ${props.durationMinutes} dakika. Başlatınca süre işler ve geri alınamaz.` : "Süre sınırı yok."}
+          {props.durationMinutes ? `Süre: ${props.durationMinutes} dakika. Başlatınca süre işler ve geri alınamaz; süre bitince optik form kilitlenir ve işaretlediklerin otomatik teslim edilir.` : "Süre sınırı yok, istediğin zaman işaretleyip teslim edebilirsin."}
         </p>
         {err && <p className="text-sm text-red-600">{err}</p>}
         <button onClick={start} disabled={busy} className="rounded-md bg-signal-500 px-4 py-2 text-sm font-semibold text-white hover:bg-signal-600 disabled:opacity-50">
@@ -123,6 +123,9 @@ export default function TestSolver(props: {
           <iframe src={`${url}/pdf`} title="Sorular" className="hidden h-[75vh] w-full rounded-lg border border-ink-100 md:block" />
           <a href={`${url}/pdf`} target="_blank" rel="noreferrer" className="inline-block rounded-md border border-ink-200 px-3 py-2 text-sm text-ink-900 md:hidden">
             Soru PDF'ini aç
+          </a>
+          <a href={`/api/odev-indir/${props.id}`} className="ml-2 inline-block rounded-md bg-signal-500 px-3 py-2 text-sm font-semibold text-white hover:bg-signal-600 md:ml-0">
+            Soru PDF'ini indir
           </a>
         </div>
         <div className="rounded-lg border border-ink-100 bg-white p-3 lg:max-h-[75vh] lg:overflow-y-auto">

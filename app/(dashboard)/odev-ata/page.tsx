@@ -15,6 +15,9 @@ type StudentOption = { id: string; name_surname: string; class_id: string | null
 type LessonOption = { id: string; name: string };
 type TopicOption = { id: string; name: string; lesson_id: string };
 
+// Soru soru sınav ekranı şimdilik kapalı: test PDF + optik form olarak çözülür.
+const SORU_SORU_MODU = false;
+
 export default function OdevAtaPage() {
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [students, setStudents] = useState<StudentOption[]>([]);
@@ -563,7 +566,9 @@ export default function OdevAtaPage() {
                   {" "}Anahtar şu an: <b>{parseAnswerKey(answerKey).count}</b> soru
                   {parseAnswerKey(answerKey).missing.length ? ` (eksik: ${parseAnswerKey(answerKey).missing.join(", ")})` : ""}.
                 </p>
-                <Input type="number" min={1} max={600} value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="Süre (dakika, boş = sınırsız)" />
+                <Input type="number" min={1} max={600} value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="Süre (dakika) — sadece denemeler için, boş = süresiz" />
+                {SORU_SORU_MODU && (
+                  <>
                 <div className="pt-1">
                   <Button type="button" variant="secondary" onClick={readQuestionsFromPdf} disabled={readingQ || !file}>
                     {readingQ ? "Sorular okunuyor (1-2 dk)…" : "Soruları PDF'ten oku (soru soru sınav)"}
@@ -572,6 +577,8 @@ export default function OdevAtaPage() {
                   {qNote && <p className="mt-1 text-xs text-ink-600">{qNote}</p>}
                 </div>
                 {questions && <QuestionEditor questions={questions} onChange={setQuestions} />}
+                  </>
+                )}
               </div>
             )}
           </div>
