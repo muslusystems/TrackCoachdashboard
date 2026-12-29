@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { parseAnswerKey } from "@/lib/answerKey";
 
 type ClassOption = { id: string; class_name: string };
 type StudentOption = { id: string; name_surname: string; class_id: string | null };
@@ -26,6 +27,8 @@ export default function OdevAtaPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [answerKey, setAnswerKey] = useState("");
+  const [online, setOnline] = useState(false);
+  const [duration, setDuration] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [targetType, setTargetType] = useState<"class" | "students">("class");
   const [classId, setClassId] = useState("");
@@ -149,7 +152,24 @@ export default function OdevAtaPage() {
       return;
     }
 
-    if (!answerKey.trim() && !answerFile) {
+    const parsedKey = parseAnswerKey(answerKey);
+    if (online) {
+      if (parsedKey.count === 0) {
+        setResult({ ok: false, message: "Online test için cevap anahtarını elle gir (örn. 1-A, 2-C…)." });
+        return;
+      }
+      if (parsedKey.missing.length || parsedKey.duplicates.length) {
+        setResult({
+          ok: false,
+          message:
+            (parsedKey.missing.length ? `Anahtarda eksik soru: ${parsedKey.missing.join(", ")}. ` : "") +
+            (parsedKey.duplicates.length ? `Çelişen cevap: ${parsedKey.duplicates.join(", ")}.` : ""),
+        });
+        return;
+      }
+      if (!window.confirm(`${parsedKey.count} soruluk online test olarak atanacak. Anahtar doğru mu?`)) return;
+    }
+    if (!online && !answerKey.trim() && !answerFile) {
       const ok = window.confirm(
         "Cevap anahtarı eklemedin.\n\nAnahtar yokken yapay zekâ cevapları kendi bilgisiyle değerlendirir; çizim, geometri ve çok adımlı sorularda sonuçlar daha az güvenilir olabilir. Bu ödevin sonuçları 'Anahtarsız' diye işaretlenecek.\n\nYine de atansın mı?"
       );
@@ -188,7 +208,7 @@ export default function OdevAtaPage() {
         body: formData,
       });
 
-      let data: { ok?: boolean; error?: string; assignedCount?: number } = {};
+      let data: { ok?: boolean; error?: string; assignedCount?: number; assignmentId?: string } = {};
       try {
         data = await res.json();
       } catch {
@@ -199,9 +219,21 @@ export default function OdevAtaPage() {
         throw new Error(data.error || "Bir şeyler ters gitti.");
       }
 
+      let onlineNote = "";
+      if (online) {
+        const id = data.assignmentId;
+        const r2 = id
+          ? await fetch(`/api/odevler/${id}/online`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ answerKey: parsedKey.key, durationMinutes: duration ? Number(duration) : null }),
+            })
+          : null;
+        if (!r2 || !r2.ok) onlineNote = " Ancak online test ayarı kaydedilemedi; ödev fotoğraf teslimli olarak kaldı.";
+      }
       setResult({
-        ok: true,
-        message: `Ödev ${data.assignedCount ?? ""} öğrenciye atandı.`,
+        ok: !onlineNote,
+        message: `Ödev ${data.assignedCount ?? ""} öğrenciye atandı.${onlineNote}`,
       });
       
       setFile(null);
@@ -209,6 +241,8 @@ export default function OdevAtaPage() {
       setTitle("");
       setDescription("");
       setAnswerKey("");
+      setOnline(false);
+      setDuration("");
       setDueDate("");
       setSelectedStudents([]);
       setClassId("");
@@ -434,7 +468,22 @@ export default function OdevAtaPage() {
               hesaplar. Bu metin öğrenciye hiçbir zaman gösterilmez.
             </p>
           </div>
-          
+          <div className="rounded-md border border-ink-200 p-3">
+            <label className="flex items-center gap-2 text-sm font-medium text-ink-900">
+              <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} />
+              Online test olarak ata (öğrenci uygulamada A–E işaretler)
+            </label>
+            {online && (
+              <div className="mt-3 space-y-2 text-sm">
+                <p className="text-xs text-ink-400">
+                  Yukarıdaki cevap anahtarı alanına anahtarı yaz; sonuç doğru/yanlış/boş olarak otomatik hesaplanır.
+                  {" "}Anahtar şu an: <b>{parseAnswerKey(answerKey).count}</b> soru
+                  {parseAnswerKey(answerKey).missing.length ? ` (eksik: ${parseAnswerKey(answerKey).missing.join(", ")})` : ""}.
+                </p>
+                <Input type="number" min={1} max={600} value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="Süre (dakika, boş = sınırsız)" />
+              </div>
+            )}
+          </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-ink-600">
               Cevap Dosyası Yükle (PDF/Görsel - Opsiyonel)

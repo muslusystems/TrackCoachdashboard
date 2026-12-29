@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getStudentSession } from "@/lib/session";
 import { getStudentData, fmtDay } from "@/lib/studentData";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,6 +30,14 @@ export default async function PendingPage() {
                       {p.lesson} · Son tarih: {fmtDay(p.due)}
                     </p>
                   </div>
+                  {p.online && p.assignmentId && (
+                    <Link
+                      href={`/ogrenci/test/${p.assignmentId}`}
+                      className="rounded-md bg-signal-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-signal-600"
+                    >
+                      Testi çöz
+                    </Link>
+                  )}
                   <span
                     className={
                       "rounded-full px-2.5 py-0.5 text-xs font-medium " +
