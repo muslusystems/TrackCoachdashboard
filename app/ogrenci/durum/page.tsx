@@ -116,6 +116,11 @@ export default async function StatusPage() {
             ? `Erişimin ${fmtDay(d.licenseEnd)} tarihine kadar açık${d.planQuestions ? `, günde ${d.planQuestions} soru` : ""}.`
             : "Erişimin kapalı. Koçundan süreni yenilemesini iste."}
         </p>
+        {d.active && (
+          <p className="mt-1 text-sm text-ink-600">
+            Bugünkü soru hakkın: <b className="text-ink-900">{d.usedToday}/{d.planQuestions || 200}</b>
+          </p>
+        )}
       </div>
     </div>
   );

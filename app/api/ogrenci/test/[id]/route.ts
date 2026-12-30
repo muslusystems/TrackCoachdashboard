@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getStudentSession } from "@/lib/session";
+import { checkTestAccess } from "@/lib/quota";
 import { scoreAnswers, type AnswerKey } from "@/lib/answerKey";
 
 export const dynamic = "force-dynamic";
@@ -46,10 +47,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   if (body.action === "start") {
     if (sa.started_at) return NextResponse.json({ ok: true });
-    const { data: stu } = await supabaseAdmin.from("students").select("license_end_date").eq("id", s.studentId).maybeSingle();
-    const end = stu?.license_end_date as string | null;
-    const today = now.toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
-    if (!end || end < today) return NextResponse.json({ error: "Lisans süren dolmuş. Koçunla iletişime geç." }, { status: 403 });
+    const access = await checkTestAccess(s.studentId);
+    if (!access.ok) return NextResponse.json({ error: access.message }, { status: 403 });
     const deadline = a.duration_minutes ? new Date(now.getTime() + a.duration_minutes * 60000).toISOString() : null;
     await supabaseAdmin
       .from("student_assignments")
