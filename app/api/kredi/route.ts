@@ -61,5 +61,6 @@ export async function GET() {
       created_at: r.created_at,
     }));
 
-  return NextResponse.json({ balances, students, history });
+  const { data: me } = await supabaseAdmin.from("coaches").select("email").eq("id", session.coachId).maybeSingle();
+  return NextResponse.json({ balances, students, history, email: (me?.email as string | null) ?? null });
 }
