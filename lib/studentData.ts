@@ -10,6 +10,7 @@ export type StudentAssignment = {
   due: string | null;
   lesson: string;
   overdue: boolean;
+  daysLeft: number | null; // negatifse gecikme günü
   online: boolean;
 };
 export type StudentSubmission = {
@@ -123,6 +124,7 @@ export async function getStudentData(studentId: string): Promise<StudentData> {
       due: r.a.due_date ?? null,
       lesson: (r.a.lesson_id && lessonName[r.a.lesson_id]) || "Derssiz",
       overdue: !!r.a.due_date && String(r.a.due_date).slice(0, 10) < today,
+      daysLeft: r.a.due_date ? Math.round((Date.parse(String(r.a.due_date).slice(0, 10)) - Date.parse(today)) / 86400000) : null,
       online: r.a.mode === "online",
     }))
     .sort((x, y) => (x.due || "9999").localeCompare(y.due || "9999"));
@@ -233,3 +235,12 @@ export const fmtDay = (d: string | null) =>
   d
     ? new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" })
     : "Son tarih yok";
+
+// Teslim tarihine göre etiket: gecikme (kırmızı), bugün/yarın (turuncu), diğerleri etiketsiz.
+export function dueBadge(daysLeft: number | null): { text: string; cls: string } | null {
+  if (daysLeft == null) return null;
+  if (daysLeft < 0) return { text: daysLeft === -1 ? "1 gün gecikti" : `${-daysLeft} gün gecikti`, cls: "bg-red-50 text-red-700" };
+  if (daysLeft === 0) return { text: "Bugün son gün", cls: "bg-amber-100 text-amber-800" };
+  if (daysLeft === 1) return { text: "Yarın son gün", cls: "bg-amber-50 text-amber-700" };
+  return null;
+}
