@@ -21,22 +21,33 @@ export default async function SubmissionsPage() {
           ) : (
             <ul className="divide-y divide-ink-100">
               {d.submissions.map((s, i) => (
-                <li key={i} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1 basis-48">
-                    <p className="font-medium text-ink-900">{s.title}</p>
-                    <p className="text-xs text-ink-400">
-                      {s.lesson} · {fmtDay(s.createdAt)}
-                    </p>
-                  </div>
-                  {s.correct == null ? (
-                    <span className="rounded-full bg-ink-50 px-2.5 py-0.5 text-xs font-medium text-ink-600">Sonuç yok</span>
-                  ) : (
-                    <div className="text-right text-sm">
-                      <p className="font-medium text-ink-900">
-                        {s.correct} doğru, {s.wrong} yanlış
+                <li key={i} className="px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="font-medium text-ink-900">{s.title}</p>
+                      <p className="text-xs text-ink-400">
+                        {s.lesson} · {fmtDay(s.createdAt)}
                       </p>
-                      <p className="text-xs text-ink-400">%{s.pct}</p>
                     </div>
+                    {s.correct == null ? (
+                      <span className="rounded-full bg-ink-50 px-2.5 py-0.5 text-xs font-medium text-ink-600">Sonuç yok</span>
+                    ) : (
+                      <div className="text-right text-sm">
+                        <p className="font-medium text-ink-900">
+                          {s.correct} doğru, {s.wrong} yanlış
+                        </p>
+                        <p className="text-xs text-ink-400">%{s.pct}</p>
+                      </div>
+                    )}
+                  </div>
+                  {(s.comment || s.wrongQuestions.length > 0) && (
+                    <details className="mt-2 text-sm">
+                      <summary className="cursor-pointer text-signal-700">Sonuç detayı ve açıklamalar</summary>
+                      {s.wrongQuestions.length > 0 && (
+                        <p className="mt-2 text-xs text-ink-600">Yanlış yapılan sorular: {s.wrongQuestions.join(", ")}</p>
+                      )}
+                      {s.comment && <p className="mt-2 whitespace-pre-wrap leading-relaxed text-ink-700">{s.comment}</p>}
+                    </details>
                   )}
                 </li>
               ))}

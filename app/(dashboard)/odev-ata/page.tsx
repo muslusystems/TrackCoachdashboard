@@ -249,8 +249,8 @@ export default function OdevAtaPage() {
           });
           return;
         }
-      } else if (!window.confirm("Sorular okunmadı. Bu test öğrencide PDF + optik form olarak açılacak. Devam edilsin mi?")) return;
-      if (!window.confirm(`${parsedKey.count} soruluk online test olarak atanacak. Anahtar ve sorular doğru mu?`)) return;
+      }
+      if (!window.confirm(`${parsedKey.count} soruluk online test atansın mı?`)) return;
     }
     if (!online && !answerKey.trim() && !answerFile) {
       const ok = window.confirm(

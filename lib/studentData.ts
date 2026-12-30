@@ -20,6 +20,8 @@ export type StudentSubmission = {
   correct: number | null;
   wrong: number | null;
   pct: number | null;
+  comment: string | null;
+  wrongQuestions: number[];
 };
 export type StudentData = {
   licenseEnd: string | null;
@@ -33,6 +35,17 @@ export type StudentData = {
   pct: number | null;
   byLesson: { lesson: string; correct: number; wrong: number; pct: number }[];
 };
+
+// Yapay zekâ analizinden öğrenciye gösterilecek yorum metni.
+function commentOf(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(String(raw).replace(/```json/gi, "").replace(/```/g, "").trim());
+    return typeof o.comment === "string" && o.comment.trim() ? o.comment.trim() : null;
+  } catch {
+    return String(raw).trim() || null;
+  }
+}
 
 const istanbulDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
 
@@ -118,6 +131,8 @@ export async function getStudentData(studentId: string): Promise<StudentData> {
         correct: sc ? sc.correct : null,
         wrong: sc ? sc.wrong : null,
         pct: sc ? Math.round((sc.correct / (sc.correct + sc.wrong)) * 100) : null,
+        comment: commentOf(s.gemini_analysis),
+        wrongQuestions: sc ? sc.wrongQuestions : [],
       };
     });
 
