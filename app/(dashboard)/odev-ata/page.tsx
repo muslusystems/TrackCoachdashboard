@@ -315,6 +315,8 @@ export default function OdevAtaPage() {
           : null;
         if (!r2 || !r2.ok) onlineNote = " Ancak online test ayarı kaydedilemedi; ödev fotoğraf teslimli olarak kaldı.";
       }
+      // Online ayarı kaydedildikten sonra: atanan öğrencilere uygulama bildirimi (arka planda; başarısız olursa ödev yine atanmış kalır).
+      if (data.assignmentId) fetch(`/api/odevler/${data.assignmentId}/bildirim`, { method: "POST" }).catch(() => {});
       setResult({
         ok: !onlineNote,
         message: `Ödev ${data.assignedCount ?? ""} öğrenciye atandı.${onlineNote}`,

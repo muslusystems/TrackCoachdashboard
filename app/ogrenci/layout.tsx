@@ -3,6 +3,7 @@ import { LogOut } from "lucide-react";
 import { getStudentSession } from "@/lib/session";
 import { getStudentData } from "@/lib/studentData";
 import { StudentNav } from "@/components/StudentNav";
+import { PushToggle } from "@/components/PushToggle";
 import { avatarStyle, initials } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
           </div>
         </div>
         <StudentNav pendingCount={pendingCount} />
+        <PushToggle />
         <div className="mt-4 flex items-center gap-3 rounded-xl bg-white/[0.08] p-3 md:mt-6">
           <span
             className={

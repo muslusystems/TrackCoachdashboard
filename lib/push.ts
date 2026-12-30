@@ -21,12 +21,21 @@ export type PushMessage = { title: string; body: string; url?: string; tag?: str
 
 /** Bir koçun tüm kayıtlı cihazlarına bildirim yollar; süresi dolmuş abonelikleri temizler. */
 export async function sendPushToCoach(coachId: string, msg: PushMessage) {
+  return sendPushTo("coach_id", coachId, msg);
+}
+
+/** Bir öğrencinin tüm kayıtlı cihazlarına bildirim yollar. */
+export async function sendPushToStudent(studentId: string, msg: PushMessage) {
+  return sendPushTo("student_id", studentId, msg);
+}
+
+async function sendPushTo(col: "coach_id" | "student_id", id: string, msg: PushMessage) {
   if (!pushConfigured()) return { sent: 0, removed: 0, total: 0, configured: false };
   init();
   const { data, error } = await supabaseAdmin
     .from("push_subscriptions")
     .select("id,endpoint,p256dh,auth")
-    .eq("coach_id", coachId);
+    .eq(col, id);
   if (error) throw new Error(error.message);
   const subs = data || [];
   let sent = 0;

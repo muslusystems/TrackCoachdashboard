@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/session";
-import { sendPushToCoach } from "@/lib/push";
+import { getSession, getStudentSession } from "@/lib/session";
+import { sendPushToCoach, sendPushToStudent } from "@/lib/push";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST() {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  const student = session ? null : await getStudentSession();
+  if (!session && !student) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
   try {
-    const r = await sendPushToCoach(session.coachId, {
+    const send = session ? (m: any) => sendPushToCoach(session.coachId, m) : (m: any) => sendPushToStudent(student!.studentId, m);
+    const r = await send({
       title: "TrackCoach",
       body: "Bildirimler çalışıyor ✅",
       url: "/",
