@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getStudentSession } from "@/lib/session";
 import TestSolver from "./TestSolver";
+import ResultView from "./ResultView";
 import { cleanQuestions } from "@/lib/questions";
 
 export const dynamic = "force-dynamic";
@@ -30,12 +31,23 @@ export default async function TestPage({ params }: { params: { id: string } }) {
     );
   }
   if (sa.status === "completed") {
+    const { data: sub } = await supabaseAdmin
+      .from("submissions")
+      .select("score_data")
+      .eq("assignment_id", params.id)
+      .eq("student_id", s.studentId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const sc = (sub?.score_data || {}) as { correct_count?: number; wrong_count?: number; blank_count?: number };
     return (
-      <div className="space-y-3">
-        <h1 className="font-display text-xl font-semibold text-ink-900">{a.title}</h1>
-        <p className="text-sm text-ink-600">Bu testi teslim ettin. Sonucu “Teslim Edilenler” sayfasında görebilirsin.</p>
-        <Link href="/ogrenci/teslimler" className="text-sm text-signal-600 underline">Teslim edilenler</Link>
-      </div>
+      <ResultView
+        id={a.id}
+        title={a.title}
+        correct={sc.correct_count ?? 0}
+        wrong={sc.wrong_count ?? 0}
+        blank={sc.blank_count ?? 0}
+      />
     );
   }
   // Cevap anahtarı istemciye gitmez; yalnızca soru numaraları gider.
