@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getStudentSession } from "@/lib/session";
-import { getStudentData, fmtDay } from "@/lib/studentData";
+import { getStudentData, fmtDay, dueBadge } from "@/lib/studentData";
 import { Card, CardContent } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
@@ -38,14 +38,14 @@ export default async function PendingPage() {
                       Testi çöz
                     </Link>
                   )}
-                  <span
-                    className={
-                      "rounded-full px-2.5 py-0.5 text-xs font-medium " +
-                      (p.overdue ? "bg-red-50 text-red-700" : "bg-pending-100 text-pending-700")
-                    }
-                  >
-                    {p.overdue ? "Süresi geçti" : "Bekliyor"}
-                  </span>
+                  {(() => {
+                    const b = dueBadge(p.daysLeft);
+                    return (
+                      <span className={"rounded-full px-2.5 py-0.5 text-xs font-medium " + (b ? b.cls : "bg-pending-100 text-pending-700")}>
+                        {b ? b.text : "Bekliyor"}
+                      </span>
+                    );
+                  })()}
                 </li>
               ))}
             </ul>

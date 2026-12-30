@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getStudentSession } from "@/lib/session";
-import { getStudentData, fmtDay } from "@/lib/studentData";
+import { getStudentData, fmtDay, dueBadge } from "@/lib/studentData";
 import { Card, CardContent } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +9,15 @@ export default async function StudentHome() {
   const session = (await getStudentSession())!; // layout zaten doğruladı
   const d = await getStudentData(session.studentId);
   const upcoming = d.pending.slice(0, 5);
+
+  const lateN = d.pending.filter((p) => p.daysLeft != null && p.daysLeft < 0).length;
+  const todayN = d.pending.filter((p) => p.daysLeft === 0).length;
+  const tomorrowN = d.pending.filter((p) => p.daysLeft === 1).length;
+  const alertParts = [
+    lateN ? `${lateN} ödevin gecikti` : "",
+    todayN ? `${todayN} ödevin bugün son gün` : "",
+    tomorrowN ? `${tomorrowN} ödevin yarın son gün` : "",
+  ].filter(Boolean);
 
   const cards: [string, string, string][] = [
     ["Bekleyen ödev", String(d.pending.length), d.pending.filter((p) => p.overdue).length ? `${d.pending.filter((p) => p.overdue).length} tanesinin süresi geçti` : "Süresi geçen yok"],
@@ -25,6 +34,15 @@ export default async function StudentHome() {
           <p className="mt-1 text-sm text-pending-700">Erişimin kapalı. Koçundan süreni yenilemesini iste.</p>
         )}
       </div>
+
+      {alertParts.length > 0 && (
+        <Link
+          href="/ogrenci/bekleyen"
+          className={"block rounded-card border p-4 text-sm font-medium " + (lateN ? "border-red-200 bg-red-50 text-red-800" : "border-amber-200 bg-amber-50 text-amber-800")}
+        >
+          {lateN ? "⚠️" : "⏰"} {alertParts.join(" · ")}. Bekleyen ödevlere git →
+        </Link>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cards.map(([title, value, hint]) => (
@@ -57,9 +75,10 @@ export default async function StudentHome() {
                         {p.lesson} · {fmtDay(p.due)}
                       </p>
                     </div>
-                    {p.overdue && (
-                      <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">Süresi geçti</span>
-                    )}
+                    {(() => {
+                      const b = dueBadge(p.daysLeft);
+                      return b ? <span className={"rounded-full px-2.5 py-0.5 text-xs font-medium " + b.cls}>{b.text}</span> : null;
+                    })()}
                   </li>
                 ))}
               </ul>
