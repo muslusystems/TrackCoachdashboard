@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Question } from "@/lib/questions";
 import PdfPages from "./PdfPages";
+import ResultView from "./ResultView";
 
 type Result = { correct_count: number; wrong_count: number; blank_count: number; total: number };
 const OPTS = ["A", "B", "C", "D", "E"];
@@ -74,22 +75,7 @@ export default function TestSolver(props: {
   }, [started, deadline, result, answers]);
 
   if (result) {
-    return (
-      <div className="space-y-4">
-        <h1 className="font-display text-2xl font-semibold text-ink-900">{props.title}</h1>
-        <div className="grid grid-cols-3 gap-3 text-center">
-          <div className="rounded-lg border border-ink-100 bg-white p-4"><p className="text-2xl font-semibold text-green-600">{result.correct_count}</p><p className="text-xs text-ink-400">Doğru</p></div>
-          <div className="rounded-lg border border-ink-100 bg-white p-4"><p className="text-2xl font-semibold text-red-600">{result.wrong_count}</p><p className="text-xs text-ink-400">Yanlış</p></div>
-          <div className="rounded-lg border border-ink-100 bg-white p-4"><p className="text-2xl font-semibold text-ink-600">{result.blank_count}</p><p className="text-xs text-ink-400">Boş</p></div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href={`/ogrenci/teslimler?ac=${props.id}`} className="rounded-md bg-signal-500 px-4 py-2 text-sm font-semibold text-white hover:bg-signal-600">
-            Değerlendirme sonucunu gör
-          </Link>
-          <Link href="/ogrenci" className="text-sm text-signal-600 underline">Ana sayfaya dön</Link>
-        </div>
-      </div>
-    );
+    return <ResultView id={props.id} title={props.title} correct={result.correct_count} wrong={result.wrong_count} blank={result.blank_count} />;
   }
 
   if (!started) {
