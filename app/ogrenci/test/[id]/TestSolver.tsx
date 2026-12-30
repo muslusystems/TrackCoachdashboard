@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Question } from "@/lib/questions";
+import PdfPages from "./PdfPages";
 
 type Result = { correct_count: number; wrong_count: number; blank_count: number; total: number };
 const OPTS = ["A", "B", "C", "D", "E"];
@@ -18,6 +19,7 @@ export default function TestSolver(props: {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [cur, setCur] = useState(0);
+  const [optOpen, setOptOpen] = useState(true);
   const finishing = useRef(false);
   const url = `/api/ogrenci/test/${props.id}`;
 
@@ -118,36 +120,40 @@ export default function TestSolver(props: {
           onFinish={() => finish(false)}
         />
       ) : (
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-2">
-          <iframe src={`${url}/pdf`} title="Sorular" className="hidden h-[75vh] w-full rounded-lg border border-ink-100 md:block" />
-          <a href={`${url}/pdf`} target="_blank" rel="noreferrer" className="inline-block rounded-md border border-ink-200 px-3 py-2 text-sm text-ink-900 md:hidden">
-            Soru PDF'ini aç
-          </a>
-          <a href={`/api/odev-indir/${props.id}`} className="ml-2 inline-block rounded-md bg-signal-500 px-3 py-2 text-sm font-semibold text-white hover:bg-signal-600 md:ml-0">
-            Soru PDF'ini indir
-          </a>
+      <div className="flex h-[calc(100dvh-9rem)] min-h-[420px] flex-col gap-2 lg:grid lg:h-[78vh] lg:grid-cols-[1fr_340px] lg:gap-4">
+        <div className="min-h-0 flex-1">
+          <PdfPages src={`${url}/pdf`} downloadHref={`/api/odev-indir/${props.id}`} />
         </div>
-        <div className="rounded-lg border border-ink-100 bg-white p-3 lg:max-h-[75vh] lg:overflow-y-auto">
-          <ul className="space-y-2">
-            {props.numbers.map((n) => (
-              <li key={n} className="flex items-center gap-2">
-                <span className="w-7 text-right text-sm font-medium text-ink-600">{n}</span>
-                {OPTS.map((o) => (
-                  <button
-                    key={o}
-                    onClick={() => mark(n, o)}
-                    className={"h-9 w-9 rounded-full border text-sm font-semibold " + (answers[String(n)] === o ? "border-signal-500 bg-signal-500 text-white" : "border-ink-200 text-ink-600 hover:bg-ink-50")}
-                  >
-                    {o}
-                  </button>
-                ))}
-              </li>
-            ))}
-          </ul>
-          <button onClick={() => finish(false)} disabled={busy} className="mt-4 w-full rounded-md bg-ink-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-            Testi teslim et
+        <div className={"flex min-h-0 flex-col rounded-lg border border-ink-100 bg-white " + (optOpen ? "h-[46%] lg:h-auto" : "lg:h-auto")}>
+          <button
+            type="button"
+            onClick={() => setOptOpen((v) => !v)}
+            className="flex items-center justify-between px-3 py-2 text-sm font-semibold text-ink-900 lg:cursor-default"
+          >
+            <span>Optik form ({Object.keys(answers).length}/{props.numbers.length})</span>
+            <span className="text-xs font-normal text-signal-700 lg:hidden">{optOpen ? "Küçült ▾" : "Büyüt ▴"}</span>
           </button>
+          <div className={(optOpen ? "flex" : "hidden lg:flex") + " min-h-0 flex-1 flex-col px-3 pb-3"}>
+            <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
+              {props.numbers.map((n) => (
+                <li key={n} className="flex items-center gap-2">
+                  <span className="w-7 text-right text-sm font-medium text-ink-600">{n}</span>
+                  {OPTS.map((o) => (
+                    <button
+                      key={o}
+                      onClick={() => mark(n, o)}
+                      className={"h-10 w-10 rounded-full border text-sm font-semibold " + (answers[String(n)] === o ? "border-signal-500 bg-signal-500 text-white" : "border-ink-200 text-ink-600 hover:bg-ink-50")}
+                    >
+                      {o}
+                    </button>
+                  ))}
+                </li>
+              ))}
+            </ul>
+            <button onClick={() => finish(false)} disabled={busy} className="mt-2 w-full rounded-md bg-ink-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              Testi teslim et
+            </button>
+          </div>
         </div>
       </div>
       )}
