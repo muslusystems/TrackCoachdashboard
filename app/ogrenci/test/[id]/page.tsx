@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getStudentSession } from "@/lib/session";
 import TestSolver from "./TestSolver";
 import ResultView from "./ResultView";
+import PdfPages from "./PdfPages";
 import { cleanQuestions } from "@/lib/questions";
 
 export const dynamic = "force-dynamic";
@@ -40,14 +41,40 @@ export default async function TestPage({ params }: { params: { id: string } }) {
       .limit(1)
       .maybeSingle();
     const sc = (sub?.score_data || {}) as { correct_count?: number; wrong_count?: number; blank_count?: number };
+    const key = a.answer_key_json as Record<string, string>;
+    const mine = (sa.answers_json as Record<string, string>) || {};
+    const nums = Object.keys(key).map(Number).sort((x, y) => x - y);
     return (
-      <ResultView
-        id={a.id}
-        title={a.title}
-        correct={sc.correct_count ?? 0}
-        wrong={sc.wrong_count ?? 0}
-        blank={sc.blank_count ?? 0}
-      />
+      <div className="space-y-6">
+        <ResultView
+          id={a.id}
+          title={a.title}
+          correct={sc.correct_count ?? 0}
+          wrong={sc.wrong_count ?? 0}
+          blank={sc.blank_count ?? 0}
+        />
+        <div>
+          <h2 className="mb-2 font-display text-lg font-semibold text-ink-900">Sorular</h2>
+          <div className="h-[70vh] min-h-[360px]">
+            <PdfPages src={`/api/ogrenci/test/${a.id}/pdf`} downloadHref={`/api/odev-indir/${a.id}`} />
+          </div>
+        </div>
+        <div>
+          <h2 className="mb-2 font-display text-lg font-semibold text-ink-900">Cevaplarım</h2>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {nums.map((n) => {
+              const m = mine[String(n)];
+              const ok = m && m === key[String(n)];
+              return (
+                <li key={n} className={"rounded-md border px-3 py-2 text-sm " + (!m ? "border-ink-100 bg-ink-50 text-ink-600" : ok ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800")}>
+                  <span className="font-semibold">{n}.</span> {m ? `${m} ${ok ? "✓" : "✗"}` : "boş"}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 text-xs text-ink-400">Doğru cevaplar ve açıklamalar için “Değerlendirme sonucunu gör”e bak.</p>
+        </div>
+      </div>
     );
   }
   // Cevap anahtarı istemciye gitmez; yalnızca soru numaraları gider.

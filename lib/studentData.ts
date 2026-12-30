@@ -23,6 +23,11 @@ export type StudentSubmission = {
   pct: number | null;
   comment: string | null;
   wrongQuestions: number[];
+  id: string;
+  online: boolean;
+  objectionStatus: string | null;
+  coachNote: string | null;
+  corrected: boolean;
 };
 export type Progress = {
   overall: number | null;
@@ -74,7 +79,7 @@ export async function getStudentData(studentId: string): Promise<StudentData> {
       .limit(300),
     supabaseAdmin
       .from("submissions")
-      .select("assignment_id, score_data, gemini_analysis, created_at, corrected_at")
+      .select("id, assignment_id, drive_photo_url, score_data, gemini_analysis, created_at, corrected_at, objection_status, coach_note")
       .eq("student_id", studentId)
       .order("created_at", { ascending: false })
       .limit(300),
@@ -155,6 +160,11 @@ export async function getStudentData(studentId: string): Promise<StudentData> {
         pct: sc ? Math.round((sc.correct / (sc.correct + sc.wrong)) * 100) : null,
         comment: commentOf(s.gemini_analysis),
         wrongQuestions: sc ? sc.wrongQuestions : [],
+        id: s.id as string,
+        online: s.drive_photo_url === "Online test",
+        objectionStatus: (s.objection_status as string | null) ?? null,
+        coachNote: (s.coach_note as string | null) ?? null,
+        corrected: !!s.corrected_at,
       };
     });
 
