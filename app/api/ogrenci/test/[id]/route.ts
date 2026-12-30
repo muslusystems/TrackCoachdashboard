@@ -82,21 +82,57 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       .eq("status", "pending")
       .select("id");
     if (!upd?.length) return NextResponse.json({ error: "Bu test teslim edildi" }, { status: 409 });
-    const { error } = await supabaseAdmin.from("submissions").insert({
-      student_id: s.studentId,
-      assignment_id: a.id,
-      drive_photo_url: "Online test",
-      score_data: {
-        correct_count: score.correct_count,
-        wrong_count: score.wrong_count,
-        blank_count: score.blank_count,
-        wrong_questions: score.wrong_questions,
-      },
-      gemini_analysis: null,
+    const parts = [`${score.correct_count} doğru, ${score.wrong_count} yanlış, ${score.blank_count} boş.`];
+    if (score.wrong_questions.length) parts.push(`Yanlış yapılan sorular: ${score.wrong_questions.join(", ")}.`);
+    const analysis = JSON.stringify({
+      correct_count: score.correct_count,
+      wrong_count: score.wrong_count,
+      wrong_questions: score.wrong_questions,
+      comment: parts.join(" ") + "\nSoru bazlı açıklamalar hazırlanıyor; birkaç dakika sonra bu sayfayı yenile.",
     });
+    const { data: sub, error } = await supabaseAdmin
+      .from("submissions")
+      .insert({
+        student_id: s.studentId,
+        assignment_id: a.id,
+        drive_photo_url: "Online test",
+        score_data: {
+          correct_count: score.correct_count,
+          wrong_count: score.wrong_count,
+          blank_count: score.blank_count,
+          wrong_questions: score.wrong_questions,
+        },
+        gemini_analysis: analysis,
+      })
+      .select("id")
+      .single();
     if (error) {
       await supabaseAdmin.from("student_assignments").update({ status: "pending" }).eq("id", sa.id);
       return NextResponse.json({ error: "Kaydedilemedi, tekrar dene" }, { status: 500 });
+    }
+    // Soru bazlı yapay zekâ yorumu (n8n arka planda yazar; hata olursa ilk yorum kalır).
+    const base = process.env.NEXT_PUBLIC_N8N_ODEV_ATA_WEBHOOK_URL;
+    const secret = process.env.NEXT_PUBLIC_TRACKCOACH_WEBHOOK_SECRET || process.env.TRACKCOACH_WEBHOOK_SECRET;
+    if (base && secret && sub?.id) {
+      try {
+        await fetch(base.replace(/[^/]+\/?$/, "online-yorum"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-trackcoach-secret": secret },
+          body: JSON.stringify({
+            submissionId: sub.id,
+            assignmentId: a.id,
+            key,
+            answers,
+            correct: score.correct_count,
+            wrong: score.wrong_count,
+            blank: score.blank_count,
+            wrongQuestions: score.wrong_questions,
+          }),
+          signal: AbortSignal.timeout(8000),
+        });
+      } catch {
+        /* yorum gelmezse ilk özet kalır */
+      }
     }
     return NextResponse.json({ ok: true, ...score, total: Object.keys(key).length });
   }
