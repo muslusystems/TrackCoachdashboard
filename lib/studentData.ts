@@ -23,7 +23,19 @@ export type StudentSubmission = {
   comment: string | null;
   wrongQuestions: number[];
 };
+export type Progress = {
+  overall: number | null;
+  scoredCount: number;
+  trend: { dir: "up" | "down" | "flat"; recent: number } | null;
+  weakTopics: { topic: string; pct: number; n: number }[];
+  recent: { title: string; createdAt: string; correct: number | null; wrong: number | null; pct: number | null; corrected: boolean }[];
+  assigned: number;
+  done: number;
+  pending: number;
+  overdue: number;
+};
 export type StudentData = {
+  progress: Progress;
   licenseEnd: string | null;
   planQuestions: number | null;
   active: boolean;
@@ -55,13 +67,13 @@ export async function getStudentData(studentId: string): Promise<StudentData> {
     supabaseAdmin.from("students").select("license_end_date, plan_questions").eq("id", studentId).maybeSingle(),
     supabaseAdmin
       .from("student_assignments")
-      .select("id, status, assignment_id, created_at, assignments(title, due_date, lesson_id, deleted_at, mode)")
+      .select("id, status, assignment_id, created_at, assignments(title, due_date, lesson_id, topic_id, deleted_at, mode)")
       .eq("student_id", studentId)
       .order("created_at", { ascending: false })
       .limit(300),
     supabaseAdmin
       .from("submissions")
-      .select("assignment_id, score_data, gemini_analysis, created_at")
+      .select("assignment_id, score_data, gemini_analysis, created_at, corrected_at")
       .eq("student_id", studentId)
       .order("created_at", { ascending: false })
       .limit(300),
@@ -83,6 +95,14 @@ export async function getStudentData(studentId: string): Promise<StudentData> {
     const { data: ls } = await supabaseAdmin.from("lessons").select("id, name").in("id", lessonIds);
     for (const l of ls || []) lessonName[(l as any).id] = (l as any).name;
   }
+  const topicIds = Array.from(new Set(live.map((r) => r.a.topic_id).filter(Boolean))) as string[];
+  const topicName: Record<string, string> = {};
+  if (topicIds.length) {
+    const { data: ts } = await supabaseAdmin.from("topics").select("id, name").in("id", topicIds);
+    for (const t of ts || []) topicName[(t as any).id] = (t as any).name;
+  }
+  const topicOf: Record<string, string | undefined> = {};
+  for (const r of live) if (r.assignmentId && r.a.topic_id) topicOf[r.assignmentId] = topicName[r.a.topic_id];
   const infoByAssignment = new Map<string, { title: string; lesson: string }>();
   for (const r of live) {
     if (r.assignmentId) {
@@ -136,12 +156,66 @@ export async function getStudentData(studentId: string): Promise<StudentData> {
       };
     });
 
+  // Gelişim özeti: her ödevin en son teslimi esas alınır (bot ile aynı mantık).
+  const avg = (a: number[]) => (a.length ? Math.round(a.reduce((t, x) => t + x, 0) / a.length) : null);
+  const latest = new Map<string, any>();
+  for (const s of subRes.data || []) {
+    const sid = (s as any).assignment_id as string | null;
+    if (sid && infoByAssignment.has(sid) && !latest.has(sid)) latest.set(sid, s);
+  }
+  const done = Array.from(latest.entries()).map(([aid, s]) => ({
+    aid,
+    s,
+    info: infoByAssignment.get(aid)!,
+    sc: parseScore((s as any).score_data, (s as any).gemini_analysis),
+  }));
+  const scored = done.filter((x) => x.sc);
+  const pctOf = (x: { sc: { correct: number; wrong: number } | null }) => Math.round((x.sc!.correct / (x.sc!.correct + x.sc!.wrong)) * 100);
+  let trend: Progress["trend"] = null;
+  if (scored.length >= 4) {
+    const recent = avg(scored.slice(0, 3).map(pctOf))!;
+    const before = avg(scored.slice(3).map(pctOf))!;
+    const diff = recent - before;
+    trend = { dir: diff >= 5 ? "up" : diff <= -5 ? "down" : "flat", recent };
+  }
+  const topicAgg = new Map<string, number[]>();
+  for (const x of scored) {
+    const t = topicOf[x.aid];
+    if (!t) continue;
+    (topicAgg.get(t) || topicAgg.set(t, []).get(t)!).push(pctOf(x));
+  }
+  const weakTopics = Array.from(topicAgg.entries())
+    .map(([topic, v]) => ({ topic, n: v.length, pct: avg(v)! }))
+    .filter((g) => g.n >= 2 && g.pct < 70)
+    .sort((a, b) => a.pct - b.pct)
+    .slice(0, 3);
+  const assignedSet = new Set(live.map((r) => r.assignmentId).filter(Boolean).concat(Array.from(latest.keys())) as string[]);
+  const progress: Progress = {
+    overall: avg(scored.map(pctOf)),
+    scoredCount: scored.length,
+    trend,
+    weakTopics,
+    recent: done.slice(0, 5).map((x) => ({
+      title: x.info.title,
+      createdAt: x.s.created_at as string,
+      correct: x.sc ? x.sc.correct : null,
+      wrong: x.sc ? x.sc.wrong : null,
+      pct: x.sc ? pctOf(x) : null,
+      corrected: !!x.s.corrected_at,
+    })),
+    assigned: assignedSet.size,
+    done: Math.max(0, assignedSet.size - pending.length),
+    pending: pending.length,
+    overdue: pending.filter((p) => p.overdue).length,
+  };
+
   const total = totalCorrect + totalWrong;
   const byLesson = Object.entries(lessonAgg)
     .map(([lesson, v]) => ({ lesson, ...v, pct: Math.round((v.correct / (v.correct + v.wrong)) * 100) }))
     .sort((a, b) => b.correct + b.wrong - (a.correct + a.wrong));
 
   return {
+    progress,
     licenseEnd,
     planQuestions: stu?.plan_questions ?? null,
     active: !!licenseEnd && licenseEnd >= today,

@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function StatusPage() {
   const session = (await getStudentSession())!;
   const d = await getStudentData(session.studentId);
+  const pr = d.progress;
 
   return (
     <div className="space-y-6">
@@ -29,6 +30,56 @@ export default async function StatusPage() {
             <p className="mt-1 font-display text-3xl font-semibold text-ink-900">{v}</p>
           </div>
         ))}
+      </div>
+
+      <div>
+        <h2 className="mb-2 font-display text-lg font-semibold text-ink-900">Gelişim özeti</h2>
+        <Card>
+          <CardContent className="space-y-4 p-4 text-sm">
+            {pr.overall == null ? (
+              <p className="text-ink-400">Henüz sonucu değerlendirilmiş bir teslimin yok.</p>
+            ) : (
+              <div className="space-y-1">
+                <p className="font-medium text-ink-900">🎯 Ortalama başarı: %{pr.overall} <span className="font-normal text-ink-400">({pr.scoredCount} değerlendirilmiş teslim)</span></p>
+                {pr.trend && (
+                  <p className="text-ink-600">
+                    Gidişat:{" "}
+                    {pr.trend.dir === "up" ? "📈 yükselişte" : pr.trend.dir === "down" ? "📉 düşüşte" : "➡️ dengeli"} (son 3 teslim %{pr.trend.recent})
+                  </p>
+                )}
+              </div>
+            )}
+            {pr.weakTopics.length > 0 && (
+              <div>
+                <p className="mb-1 font-medium text-ink-900">⚠️ Çalışman gereken konular</p>
+                <ul className="space-y-0.5 text-ink-600">
+                  {pr.weakTopics.map((g) => (
+                    <li key={g.topic}>• {g.topic}: %{g.pct} ({g.n} teslim)</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {pr.recent.length > 0 && (
+              <div>
+                <p className="mb-1 font-medium text-ink-900">📝 Son teslimlerin</p>
+                <ul className="space-y-0.5 text-ink-600">
+                  {pr.recent.map((x, i) => (
+                    <li key={i}>
+                      • {fmtDay(x.createdAt)} — {x.title}:{" "}
+                      {x.correct == null ? "sonuç yok" : `${x.correct} doğru, ${x.wrong} yanlış (%${x.pct})`}
+                      {x.corrected ? " ✏️" : ""}
+                    </li>
+                  ))}
+                </ul>
+                {pr.recent.some((x) => x.corrected) && <p className="mt-1 text-xs text-ink-400">✏️ = koçun düzelttiği sonuç</p>}
+              </div>
+            )}
+            <p className="text-ink-600">
+              📋 Ödevlerin: {pr.assigned === 0 ? "henüz atanmış ödev yok" : `${pr.assigned} ödevden ${pr.done} tanesini teslim ettin`}
+              {pr.pending > 0 ? `, ${pr.pending} bekleyen ödevin var${pr.overdue ? ` (${pr.overdue} tanesi gecikti ⚠️)` : ""}.` : pr.assigned > 0 ? ". Harika! 🎉" : "."}
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       <div>
