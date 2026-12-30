@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
 
-export default async function SubmissionsPage() {
+export default async function SubmissionsPage({ searchParams }: { searchParams?: { ac?: string } }) {
   const session = (await getStudentSession())!;
   const d = await getStudentData(session.studentId);
 
@@ -21,7 +21,7 @@ export default async function SubmissionsPage() {
           ) : (
             <ul className="divide-y divide-ink-100">
               {d.submissions.map((s, i) => (
-                <li key={i} className="px-4 py-3">
+                <li key={i} className={"px-4 py-3 " + (searchParams?.ac && s.assignmentId === searchParams.ac ? "bg-signal-50/60" : "")}>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="min-w-0 flex-1 basis-48">
                       <p className="font-medium text-ink-900">{s.title}</p>
@@ -41,7 +41,7 @@ export default async function SubmissionsPage() {
                     )}
                   </div>
                   {(s.comment || s.wrongQuestions.length > 0) && (
-                    <details className="mt-2 text-sm">
+                    <details className="mt-2 text-sm" open={!!searchParams?.ac && s.assignmentId === searchParams.ac}>
                       <summary className="cursor-pointer text-signal-700">Sonuç detayı ve açıklamalar</summary>
                       {s.wrongQuestions.length > 0 && (
                         <p className="mt-2 text-xs text-ink-600">Yanlış yapılan sorular: {s.wrongQuestions.join(", ")}</p>
