@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Question } from "@/lib/questions";
 import PdfPages from "./PdfPages";
 
@@ -18,6 +19,7 @@ export default function TestSolver(props: {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const router = useRouter();
   const [cur, setCur] = useState(0);
   const [optOpen, setOptOpen] = useState(true);
   const finishing = useRef(false);
@@ -52,7 +54,10 @@ export default function TestSolver(props: {
     }
     finishing.current = true; setBusy(true);
     const r = await call({ action: "finish", answers });
-    if (r.ok) setResult(r as Result);
+    if (r.ok) {
+      setResult(r as Result);
+      router.refresh(); // yan menüdeki bekleyen ödev sayısı güncellensin
+    }
     else { setErr(r.error || "Teslim edilemedi"); finishing.current = false; }
     setBusy(false);
   }
@@ -77,7 +82,12 @@ export default function TestSolver(props: {
           <div className="rounded-lg border border-ink-100 bg-white p-4"><p className="text-2xl font-semibold text-red-600">{result.wrong_count}</p><p className="text-xs text-ink-400">Yanlış</p></div>
           <div className="rounded-lg border border-ink-100 bg-white p-4"><p className="text-2xl font-semibold text-ink-600">{result.blank_count}</p><p className="text-xs text-ink-400">Boş</p></div>
         </div>
-        <Link href="/ogrenci" className="inline-block text-sm text-signal-600 underline">Ana sayfaya dön</Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={`/ogrenci/teslimler?ac=${props.id}`} className="rounded-md bg-signal-500 px-4 py-2 text-sm font-semibold text-white hover:bg-signal-600">
+            Değerlendirme sonucunu gör
+          </Link>
+          <Link href="/ogrenci" className="text-sm text-signal-600 underline">Ana sayfaya dön</Link>
+        </div>
       </div>
     );
   }
