@@ -75,13 +75,14 @@ export default async function TestAnaliziPage({ params }: { params: { id: string
       <PageHeader icon={BarChart3} title={`Test analizi: ${a.title}`} description={`${nums.length} soru${a.duration_minutes ? ` · ${a.duration_minutes} dk` : ""}`} />
       <Link href="/odevler" className="text-sm text-signal-700 hover:underline">← Ödevlere dön</Link>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {(
           [
-            ["Teslim eden", `${done.length}/${rows.length}`],
-            ["Ortalama başarı", avg == null ? "—" : `%${avg}`],
+            ["Atanan öğrenci", String(rows.length)],
+            ["Çözen (teslim eden)", `${done.length}${rows.length ? ` / ${rows.length}` : ""}`],
             ["Çözmekte", String(inProgress.length)],
             ["Başlamayan", String(notStarted.length)],
+            ["Ortalama başarı", avg == null ? "—" : `%${avg}`],
           ] as [string, string][]
         ).map(([t, v]) => (
           <div key={t} className="rounded-card border border-ink-100 bg-white p-4 shadow-card">
