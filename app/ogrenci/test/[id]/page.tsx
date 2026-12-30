@@ -67,12 +67,13 @@ export default async function TestPage({ params }: { params: { id: string } }) {
               const ok = m && m === key[String(n)];
               return (
                 <li key={n} className={"rounded-md border px-3 py-2 text-sm " + (!m ? "border-ink-100 bg-ink-50 text-ink-600" : ok ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800")}>
-                  <span className="font-semibold">{n}.</span> {m ? `${m} ${ok ? "✓" : "✗"}` : "boş"}
+                  <span className="font-semibold">{n}.</span>{" "}
+                  {m ? (ok ? `${m} ✓` : `${m} ✗ · doğru: ${key[String(n)]}`) : `boş · doğru: ${key[String(n)]}`}
                 </li>
               );
             })}
           </ul>
-          <p className="mt-2 text-xs text-ink-400">Doğru cevaplar ve açıklamalar için “Değerlendirme sonucunu gör”e bak.</p>
+          <p className="mt-2 text-xs text-ink-400">Açıklamalar için “Değerlendirme sonucunu gör”e bak.</p>
         </div>
       </div>
     );
