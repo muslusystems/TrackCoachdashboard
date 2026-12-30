@@ -44,6 +44,7 @@ export type StudentData = {
   progress: Progress;
   licenseEnd: string | null;
   planQuestions: number | null;
+  usedToday: number;
   active: boolean;
   today: string;
   pending: StudentAssignment[];
@@ -86,6 +87,13 @@ export async function getStudentData(studentId: string): Promise<StudentData> {
   ]);
 
   const today = istanbulDay(new Date());
+  let usedToday = 0;
+  for (const x of subRes.data || []) {
+    if (istanbulDay(new Date((x as any).created_at)) !== today) continue;
+    let o: any = (x as any).score_data;
+    if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = null; } }
+    if (o) usedToday += (Number(o.correct_count) || 0) + (Number(o.wrong_count) || 0);
+  }
   const stu = (stuRes.data || null) as { license_end_date?: string | null; plan_questions?: number | null } | null;
   const licenseEnd = stu?.license_end_date ?? null;
 
@@ -230,6 +238,7 @@ export async function getStudentData(studentId: string): Promise<StudentData> {
     progress,
     licenseEnd,
     planQuestions: stu?.plan_questions ?? null,
+    usedToday,
     active: !!licenseEnd && licenseEnd >= today,
     today,
     pending,
