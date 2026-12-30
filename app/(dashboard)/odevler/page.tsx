@@ -18,6 +18,7 @@ type Assignment = {
   title: string;
   description: string | null;
   assignment_type: string | null;
+  mode?: string | null;
   drive_pdf_url: string | null;
   due_date: string | null;
   answer_key: string | null;
@@ -480,6 +481,11 @@ export default function OdevlerPage() {
               </div>
             </div>
             <div className="flex shrink-0 gap-2">
+              {a.mode === "online" && (
+                <a href={`/odevler/${a.id}/analiz`} className="inline-flex items-center rounded-md border border-ink-200 px-3 text-sm font-medium text-ink-900 hover:bg-ink-50">
+                  📊 Test analizi
+                </a>
+              )}
               <Button variant="secondary" onClick={() => openEdit(a)}>
                 <Pencil size={14} />
               </Button>
