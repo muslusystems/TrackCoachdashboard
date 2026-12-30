@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { parseAnswerKey } from "@/lib/answerKey";
 import {
   Dialog,
   DialogContent,
@@ -148,8 +149,13 @@ export default function OdevlerPage() {
     });
     setSaving(false);
     if (!res.ok) {
-      setFormError("Kaydedilemedi, tekrar dene.");
+      const j = await res.json().catch(() => ({}));
+      setFormError(j.error || "Kaydedilemedi, tekrar dene.");
       return;
+    }
+    const j = await res.json().catch(() => ({}));
+    if (j.rescore) {
+      window.alert(`Cevap anahtarı güncellendi. ${j.rescore.total} teslimden ${j.rescore.changed} öğrencinin sonucu yeniden hesaplandı; yapay zekâ açıklamaları birkaç dakikada yenilenecek.`);
     }
     setEditing(null);
     load();
@@ -695,6 +701,15 @@ export default function OdevlerPage() {
                 rows={4}
                 className="flex w-full rounded-md border border-ink-200 bg-white px-3 py-2 text-sm text-ink-900 focus:outline-none focus:ring-2 focus:ring-signal-400"
               />
+              {editing?.mode === "online" && (() => {
+                const p = parseAnswerKey(editAnswerKey);
+                return (
+                  <p className="mt-1 text-xs text-ink-600">
+                    Online test: anahtarı değiştirip kaydedersen teslim edilmiş tüm sonuçlar yeniden hesaplanır ve sonucu değişen öğrencilere bildirim gider.{" "}
+                    <b>{p.count}</b> soru okundu{p.missing.length ? ` · eksik: ${p.missing.join(", ")}` : ""}{p.duplicates.length ? ` · çelişen: ${p.duplicates.join(", ")}` : ""}.
+                  </p>
+                );
+              })()}
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-ink-600">Ders</label>
