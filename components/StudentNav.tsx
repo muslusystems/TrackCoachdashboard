@@ -12,7 +12,7 @@ const ITEMS = [
   { href: "/ogrenci/durum", label: "Durumum", icon: TrendingUp },
 ];
 
-export function StudentNav({ pendingCount = 0 }: { pendingCount?: number }) {
+export function StudentNav({ pendingCount = 0, noteCount = 0 }: { pendingCount?: number; noteCount?: number }) {
   const pathname = usePathname();
   return (
     <nav className="flex gap-1 overflow-x-auto md:flex-1 md:flex-col">
@@ -33,6 +33,9 @@ export function StudentNav({ pendingCount = 0 }: { pendingCount?: number }) {
           >
             <Icon size={18} />
             <span className="flex-1 whitespace-nowrap">{item.label}</span>
+            {item.href === "/ogrenci/notlar" && noteCount > 0 && (
+              <span className="rounded-full bg-signal-500 px-2 py-0.5 text-xs font-semibold text-white">{noteCount}</span>
+            )}
             {item.href === "/ogrenci/bekleyen" && pendingCount > 0 && (
               <span className="rounded-full bg-pending-500 px-2 py-0.5 text-xs font-semibold text-white">{pendingCount}</span>
             )}

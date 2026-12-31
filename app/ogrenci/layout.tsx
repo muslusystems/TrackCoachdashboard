@@ -4,6 +4,7 @@ import { getStudentSession } from "@/lib/session";
 import { getStudentData } from "@/lib/studentData";
 import { StudentNav } from "@/components/StudentNav";
 import { PushToggle } from "@/components/PushToggle";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { avatarStyle, initials } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,20 @@ export default async function StudentLayout({ children }: { children: React.Reac
     pendingCount = 0;
   }
 
+  let noteCount = 0;
+  try {
+    const { data: rec } = await supabaseAdmin
+      .from("study_note_students").select("note_id").eq("student_id", session.studentId).is("seen_at", null);
+    const ids = (rec || []).map((r: any) => r.note_id as string);
+    if (ids.length) {
+      const { count } = await supabaseAdmin
+        .from("study_notes").select("id", { count: "exact", head: true }).in("id", ids).eq("ready", true);
+      noteCount = count || 0;
+    }
+  } catch {
+    noteCount = 0;
+  }
+
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <aside className="flex w-full shrink-0 flex-col bg-gradient-to-b from-night-900 via-night-800 to-night-700 px-4 py-5 md:sticky md:top-0 md:h-screen md:w-64 md:py-7">
@@ -32,7 +47,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
             <p className="text-xs text-signal-200">Öğrenci paneli</p>
           </div>
         </div>
-        <StudentNav pendingCount={pendingCount} />
+        <StudentNav pendingCount={pendingCount} noteCount={noteCount} />
         <PushToggle />
         <div className="mt-4 flex items-center gap-3 rounded-xl bg-white/[0.08] p-3 md:mt-6">
           <span
