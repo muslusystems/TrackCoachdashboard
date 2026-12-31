@@ -51,6 +51,7 @@ export default function KredilerPage() {
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [email, setEmail] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
   const [studentId, setStudentId] = useState("");
@@ -69,6 +70,7 @@ export default function KredilerPage() {
     setBalances(j.balances || []);
     setStudents(j.students || []);
     setHistory(j.history || []);
+    setEmail(j.email || null);
     setLoading(false);
   }
 
@@ -148,9 +150,18 @@ export default function KredilerPage() {
               </a>
             ))}
           </div>
-          <p className="mt-3 text-xs text-ink-400">
-            Ödeme sonrası kredi şimdilik yönetici tarafından hesabına tanımlanır; otomatik aktarım yakında eklenecek.
-          </p>
+          <div className="mt-3 rounded-lg bg-signal-50 p-3 text-sm text-ink-600">
+            <p className="font-medium text-ink-900">⏱️ Ödemeden sonra krediniz birazdan tanımlanır</p>
+            <p className="mt-1">
+              Ödeme onaylandıktan sonra krediniz <b>yaklaşık 5 dakika içinde</b> bakiyene otomatik eklenir. Eklenince
+              Telegram'dan ve uygulama bildirimiyle haber verilir; bakiyeni bu sayfada görürsün. Sonra krediyi
+              öğrencine buradan tanımlarsın.
+            </p>
+            <p className="mt-1">
+              Eşleşme için Shopier'da <b>{email || "dashboard'a kayıtlı e-posta adresini"}</b> kullan. Farklı e-postayla ödersen kredi
+              otomatik eklenmez; yöneticiye bildirim gider ve elle tanımlanır.
+            </p>
+          </div>
         </CardContent>
       </Card>
 
