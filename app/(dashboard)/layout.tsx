@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { computeAlerts } from "@/lib/alerts";
 import { SEEN_COOKIE } from "@/lib/alertSeen";
 import { PushToggle } from "@/components/PushToggle";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { isAdminCoach } from "@/lib/admin";
 
 export default async function DashboardLayout({
@@ -27,6 +28,22 @@ export default async function DashboardLayout({
     alertCount = 0;
   }
 
+  let objectionCount = 0;
+  try {
+    const { data: stus } = await supabaseAdmin.from("students").select("id").eq("coach_id", session.coachId);
+    const ids = (stus || []).map((x: any) => x.id as string);
+    if (ids.length) {
+      const { count } = await supabaseAdmin
+        .from("submissions")
+        .select("id", { count: "exact", head: true })
+        .in("student_id", ids)
+        .eq("objection_status", "pending");
+      objectionCount = count || 0;
+    }
+  } catch {
+    objectionCount = 0;
+  }
+
   const isAdmin = await isAdminCoach(session.coachId).catch(() => false);
 
   return (
@@ -43,7 +60,7 @@ export default async function DashboardLayout({
             <p className="text-xs text-signal-200">Koç paneli</p>
           </div>
         </div>
-        <SidebarNav alertCount={alertCount} isAdmin={isAdmin} />
+        <SidebarNav alertCount={alertCount} isAdmin={isAdmin} objectionCount={objectionCount} />
         <PushToggle />
         <div className="mt-5 flex items-center gap-3 rounded-xl bg-white/[0.08] p-3 md:mt-6">
           <span
