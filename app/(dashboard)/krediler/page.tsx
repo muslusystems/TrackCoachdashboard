@@ -46,6 +46,43 @@ function planDurumu(s: StudentRow) {
   return { text: "Aktif", cls: "text-progress-700" };
 }
 
+function TalepForm() {
+  const [open, setOpen] = useState(false);
+  const [shopierEmail, setShopierEmail] = useState("");
+  const [orderNo, setOrderNo] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<{ ok: boolean; text: string } | null>(null);
+  const inp = "flex h-10 w-full rounded-md border border-ink-200 bg-white px-3 text-sm";
+
+  async function send() {
+    setBusy(true); setRes(null);
+    const r = await fetch("/api/kredi/talep", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ shopierEmail, orderNo, note }) });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (r.ok) { setRes({ ok: true, text: "✅ Yöneticiye iletildi. Krediniz elle tanımlanınca haber verilir." }); setShopierEmail(""); setOrderNo(""); setNote(""); setOpen(false); }
+    else setRes({ ok: false, text: d.error || "Gönderilemedi" });
+  }
+
+  return (
+    <div className="mt-2">
+      {!open && <button type="button" className="text-sm font-medium text-signal-700 underline" onClick={() => setOpen(true)}>Farklı e-postayla ödedim, yöneticiye bildir</button>}
+      {open && (
+        <div className="mt-2 space-y-2 rounded-lg border border-ink-200 bg-white p-3">
+          <input className={inp} type="email" placeholder="Shopier'da kullandığın e-posta" value={shopierEmail} onChange={(e) => setShopierEmail(e.target.value)} />
+          <input className={inp} placeholder="Sipariş numarası (isteğe bağlı)" value={orderNo} maxLength={60} onChange={(e) => setOrderNo(e.target.value)} />
+          <input className={inp} placeholder="Not (isteğe bağlı)" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
+          <div className="flex gap-2">
+            <button type="button" disabled={busy} onClick={send} className="rounded-xl bg-signal-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">{busy ? "Gönderiliyor…" : "Gönder"}</button>
+            <button type="button" disabled={busy} onClick={() => setOpen(false)} className="rounded-xl px-4 py-2 text-sm text-ink-500">Vazgeç</button>
+          </div>
+        </div>
+      )}
+      {res && <p className={"mt-2 text-sm " + (res.ok ? "text-progress-700" : "text-red-600")}>{res.text}</p>}
+    </div>
+  );
+}
+
 export default function KredilerPage() {
   const [balances, setBalances] = useState<Balance[]>([]);
   const [students, setStudents] = useState<StudentRow[]>([]);
@@ -159,8 +196,9 @@ export default function KredilerPage() {
             </p>
             <p className="mt-1">
               Eşleşme için Shopier'da <b>{email || "dashboard'a kayıtlı e-posta adresini"}</b> kullan. Farklı e-postayla ödersen kredi
-              otomatik eklenmez; yöneticiye bildirim gider ve elle tanımlanır.
+              otomatik eklenmez. Bu durumda aşağıdan <b>yöneticiye bildir</b>, kredin elle tanımlansın.
             </p>
+            <TalepForm />
           </div>
         </CardContent>
       </Card>
