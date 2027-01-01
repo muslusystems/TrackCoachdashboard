@@ -12,9 +12,9 @@ const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\r\n]+/g, " "
 export async function GET(req: Request) {
   const k = new URL(req.url).searchParams.get("k") || "";
   if (!UUID.test(k)) return NextResponse.json({ error: "Geçersiz bağlantı" }, { status: 404 });
-  const { data } = await supabaseAdmin.from("coaches").select("name_surname").eq("id", k).maybeSingle();
+  const { data } = await supabaseAdmin.from("coaches").select("name").eq("id", k).maybeSingle();
   if (!data) return NextResponse.json({ error: "Geçersiz bağlantı" }, { status: 404 });
-  return NextResponse.json({ coach: (data as any).name_surname || "Koçun" });
+  return NextResponse.json({ coach: (data as any).name || "Koçun" });
 }
 
 // Öğrenci kayıt isteği: onay bekleyen kayıt oluşturur, öğrenci koç onaylayana kadar giriş yapamaz.

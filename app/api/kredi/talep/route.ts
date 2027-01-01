@@ -29,11 +29,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Bugün en fazla 3 talep gönderebilirsin. Yöneticiye başka yoldan ulaş." }, { status: 429 });
   }
 
-  const { data: me } = await supabaseAdmin.from("coaches").select("name_surname, email").eq("id", s.coachId).maybeSingle();
+  const { data: me } = await supabaseAdmin.from("coaches").select("name, email").eq("id", s.coachId).maybeSingle();
   const { data: admins } = await supabaseAdmin.from("coaches").select("id, telegram_id").eq("is_admin", true);
   if (!admins?.length) return NextResponse.json({ error: "Yönetici bulunamadı." }, { status: 503 });
 
-  const name = clean((me as any)?.name_surname, 80) || "Koç";
+  const name = clean((me as any)?.name, 80) || "Koç";
   const link = new URL(req.url).origin + "/yonetici";
   const text =
     "💬 Kredi eşleşme talebi\n" +
