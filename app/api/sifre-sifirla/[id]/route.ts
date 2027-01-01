@@ -5,7 +5,7 @@ import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const hashToken = (t: string) => crypto.createHash("sha256").update(t).digest("hex");
+const hashToken = (t: string) => crypto.createHash("sha256").update(t).digest("hex");
 
 // Koç: { action: "olustur" } tek kullanımlık sıfırlama bağlantısı üretir (48 saat geçerli);
 //      { action: "yoksay" } isteği kapatır. Öğrencinin verileri (ödev, sonuç, kredi) değişmez.
