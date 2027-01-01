@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { UserPlus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,6 +12,7 @@ type Reset = { id: string; name_surname: string; email: string; reset_requested_
 type ClassOption = { id: string; class_name: string };
 
 export default function KayitTalepleriPage() {
+  const router = useRouter();
   const [items, setItems] = useState<Item[]>([]);
   const [resets, setResets] = useState<Reset[]>([]);
   const [links, setLinks] = useState<Record<string, string>>({});
@@ -38,6 +40,7 @@ export default function KayitTalepleriPage() {
     setBusy("");
     if (!r.ok) setErr(d.error || "İşlem başarısız");
     await load();
+    router.refresh();
   }
 
   async function resetAct(id: string, action: "olustur" | "yoksay") {
@@ -48,6 +51,7 @@ export default function KayitTalepleriPage() {
     if (!r.ok) return setErr(d.error || "İşlem başarısız");
     if (d.link) setLinks((l) => ({ ...l, [id]: d.link }));
     await load();
+    router.refresh();
   }
 
   return (

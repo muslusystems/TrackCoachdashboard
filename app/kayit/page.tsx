@@ -44,7 +44,7 @@ function Form() {
           <div className="mt-4 space-y-3 text-center text-sm text-ink-600">
             <p className="text-lg">✅</p>
             <p><b>Kaydın alındı.</b> Koçun onayladıktan sonra e-posta ve şifrenle giriş yapabilirsin.</p>
-            <Link href="/login" className="inline-block text-signal-700 underline">Giriş sayfasına git</Link>
+            <Link href="/login?rol=ogrenci" className="inline-block text-signal-700 underline">Giriş sayfasına git</Link>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-4 space-y-3">

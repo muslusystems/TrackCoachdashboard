@@ -30,7 +30,7 @@ function Form() {
           <div className="mt-4 space-y-3 text-center text-sm text-ink-600">
             <p className="text-lg">✅</p>
             <p>Şifren değişti. Ödevlerin ve sonuçların olduğu gibi duruyor.</p>
-            <Link href="/login" className="inline-block text-signal-700 underline">Giriş yap</Link>
+            <Link href="/login?rol=ogrenci" className="inline-block text-signal-700 underline">Giriş yap</Link>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-4 space-y-3">

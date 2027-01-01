@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { MessageSquareWarning } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
@@ -86,6 +87,7 @@ function Row({ it, onDone }: { it: Item; onDone: () => void }) {
 }
 
 export default function ItirazlarPage() {
+  const router = useRouter();
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -106,7 +108,7 @@ export default function ItirazlarPage() {
       {loading ? <p className="text-sm text-ink-400">Yükleniyor…</p> : error ? <p className="text-sm text-red-600">{error}</p> : !items.length ? (
         <p className="text-sm text-ink-400">Henüz itiraz yok.</p>
       ) : (
-        <div className="space-y-4">{items.map((it) => <Row key={it.id + it.status} it={it} onDone={load} />)}</div>
+        <div className="space-y-4">{items.map((it) => <Row key={it.id + it.status} it={it} onDone={() => { load(); router.refresh(); }} />)}</div>
       )}
     </div>
   );

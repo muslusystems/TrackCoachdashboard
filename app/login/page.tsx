@@ -136,6 +136,9 @@ export default function LoginPage() {
   // Telegram'a gidip dönünce sayfa yeniden yüklenmiş ya da arka planda dondurulmuş olabilir:
   // bekleyen girişi hatırla ve uygulama öne gelir gelmez hemen kontrol et.
   useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get("rol") === "ogrenci") setRole("student");
+    } catch {}
     const saved = loadNonce();
     if (saved) {
       setRole(loadRole());
