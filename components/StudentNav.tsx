@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Clock, CheckCircle2, TrendingUp, BookOpen } from "lucide-react";
+import { Home, Clock, CheckCircle2, TrendingUp, BookOpen, UserCog } from "lucide-react";
 
 const ITEMS = [
   { href: "/ogrenci", label: "Ana sayfa", icon: Home, exact: true },
@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/ogrenci/teslimler", label: "Teslim Edilenler", icon: CheckCircle2 },
   { href: "/ogrenci/notlar", label: "Çalışma Notları", icon: BookOpen },
   { href: "/ogrenci/durum", label: "Durumum", icon: TrendingUp },
+  { href: "/ogrenci/hesap", label: "Hesabım", icon: UserCog },
 ];
 
 export function StudentNav({ pendingCount = 0, noteCount = 0 }: { pendingCount?: number; noteCount?: number }) {

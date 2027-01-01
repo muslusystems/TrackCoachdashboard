@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
     await createStudentSession({
       studentId: stu.id,
       coachId: stu.coach_id,
-      telegramId: String(stu.telegram_id),
+      telegramId: stu.telegram_id ? String(stu.telegram_id) : "",
       name: stu.name_surname || "Öğrenci",
     });
     await supabaseAdmin.from("login_tokens").delete().eq("nonce", nonce);

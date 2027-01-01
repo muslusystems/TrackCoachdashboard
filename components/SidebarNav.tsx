@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Users, GraduationCap, FileUp, FileText, BellRing, ShieldCheck, Wallet, MessageSquareWarning, Settings, BookOpen } from "lucide-react";
+import { Users, GraduationCap, FileUp, FileText, BellRing, ShieldCheck, Wallet, MessageSquareWarning, Settings, BookOpen, UserPlus } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/uyarilar", label: "Dikkat Panosu", icon: BellRing },
@@ -12,12 +12,13 @@ const NAV_ITEMS = [
   { href: "/odev-ata", label: "Ödev Ata", icon: FileUp },
   { href: "/calisma-notlari", label: "Çalışma Notları", icon: BookOpen },
   { href: "/odevler", label: "Ödevler", icon: FileText },
+  { href: "/kayit-talepleri", label: "Kayıt talepleri", icon: UserPlus },
   { href: "/itirazlar", label: "İtirazlar", icon: MessageSquareWarning },
   { href: "/krediler", label: "Krediler", icon: Wallet },
   { href: "/ayarlar", label: "Ayarlar", icon: Settings },
 ];
 
-export function SidebarNav({ alertCount = 0, isAdmin = false, objectionCount = 0 }: { alertCount?: number; isAdmin?: boolean; objectionCount?: number }) {
+export function SidebarNav({ alertCount = 0, isAdmin = false, objectionCount = 0, regCount = 0 }: { alertCount?: number; isAdmin?: boolean; objectionCount?: number; regCount?: number }) {
   const pathname = usePathname();
   const [count, setCount] = useState(alertCount);
   // Dikkat Panosu açılınca rozet kaybolur
@@ -52,6 +53,11 @@ export function SidebarNav({ alertCount = 0, isAdmin = false, objectionCount = 0
               <item.icon size={17} />
             </span>
             <span className="flex-1">{item.label}</span>
+            {item.href === "/kayit-talepleri" && regCount > 0 && (
+              <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold text-white" aria-label={`${regCount} onay bekleyen kayıt`}>
+                {regCount}
+              </span>
+            )}
             {item.href === "/itirazlar" && objectionCount > 0 && (
               <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold text-white" aria-label={`${objectionCount} bekleyen itiraz`}>
                 {objectionCount}
