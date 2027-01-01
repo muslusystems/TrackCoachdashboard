@@ -49,10 +49,12 @@ export async function POST(req: Request) {
     .insert({ coach_id: coachId, name_surname: name, email, password_hash: hashPassword(password) });
   if (error) return NextResponse.json({ error: "Kayıt oluşturulamadı." }, { status: 500 });
 
-  // Koça bildirim (başarısız olsa da kayıt geçerli)
+  // Koça bildirim: yanıt dönmeden önce beklenir (sunucusuz ortamda arka plan işi yanıttan sonra kesilir)
   const link = new URL(req.url).origin + "/kayit-talepleri";
-  sendPushToCoach(coachId, { title: "👤 Yeni öğrenci kaydı", body: name + " onayını bekliyor", url: "/kayit-talepleri", tag: "kayit-talebi" }).catch(() => {});
   const tg = (coach as any).telegram_id;
-  if (tg) adminBot("sendMessage", { chat_id: String(tg), text: `👤 Yeni öğrenci kaydı: ${name}\nOnaylamak için: ${link}` }).catch(() => {});
+  await Promise.allSettled([
+    sendPushToCoach(coachId, { title: "👤 Yeni öğrenci kaydı", body: name + " onayını bekliyor", url: "/kayit-talepleri", tag: "kayit-talebi" }),
+    tg ? adminBot("sendMessage", { chat_id: String(tg), text: `👤 Yeni öğrenci kaydı: ${name}\nOnaylamak için: ${link}` }) : Promise.resolve(),
+  ]);
   return NextResponse.json({ ok: true });
 }

@@ -21,9 +21,12 @@ export async function POST(req: Request) {
 
   await supabaseAdmin.from("students").update({ reset_requested_at: new Date().toISOString() }).eq("id", stu.id);
   const name = stu.name_surname || "Bir öğrenci";
-  sendPushToCoach(stu.coach_id, { title: "🔑 Şifre sıfırlama isteği", body: name, url: "/kayit-talepleri", tag: "sifre-istegi" }).catch(() => {});
   const { data: coach } = await supabaseAdmin.from("coaches").select("telegram_id").eq("id", stu.coach_id).maybeSingle();
   const tg = (coach as any)?.telegram_id;
-  if (tg) adminBot("sendMessage", { chat_id: String(tg), text: `🔑 ${name} şifre sıfırlama istedi.\nOnaylamak için: ${new URL(req.url).origin}/kayit-talepleri` }).catch(() => {});
+  // Yanıt dönmeden önce bildirimleri bekle (sunucusuz ortamda arka plan işi yanıttan sonra kesilir)
+  await Promise.allSettled([
+    sendPushToCoach(stu.coach_id, { title: "🔑 Şifre sıfırlama isteği", body: name, url: "/kayit-talepleri", tag: "sifre-istegi" }),
+    tg ? adminBot("sendMessage", { chat_id: String(tg), text: `🔑 ${name} şifre sıfırlama istedi.\nOnaylamak için: ${new URL(req.url).origin}/kayit-talepleri` }) : Promise.resolve(),
+  ]);
   return ok;
 }
