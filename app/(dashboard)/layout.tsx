@@ -44,6 +44,18 @@ export default async function DashboardLayout({
     objectionCount = 0;
   }
 
+  let regCount = 0;
+  try {
+    const { count } = await supabaseAdmin
+      .from("student_registrations").select("id", { count: "exact", head: true }).eq("coach_id", session.coachId);
+    const { count: rc } = await supabaseAdmin
+      .from("students").select("id", { count: "exact", head: true })
+      .eq("coach_id", session.coachId).is("deleted_at", null).not("reset_requested_at", "is", null);
+    regCount = (count || 0) + (rc || 0);
+  } catch {
+    regCount = 0;
+  }
+
   const isAdmin = await isAdminCoach(session.coachId).catch(() => false);
 
   return (
@@ -60,7 +72,7 @@ export default async function DashboardLayout({
             <p className="text-xs text-signal-200">Koç paneli</p>
           </div>
         </div>
-        <SidebarNav alertCount={alertCount} isAdmin={isAdmin} objectionCount={objectionCount} />
+        <SidebarNav alertCount={alertCount} isAdmin={isAdmin} objectionCount={objectionCount} regCount={regCount} />
         <PushToggle />
         <div className="mt-5 flex items-center gap-3 rounded-xl bg-white/[0.08] p-3 md:mt-6">
           <span

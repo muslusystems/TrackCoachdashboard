@@ -31,18 +31,19 @@ export default function OgrencilerPage() {
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [inviteLink, setInviteLink] = useState("");
-  const [copied, setCopied] = useState<"" | "link" | "msg">("");
+  const [webLink, setWebLink] = useState("");
+  const [copied, setCopied] = useState<"" | "link" | "msg" | "web">("");
 
   useEffect(() => {
     fetch("/api/davet-linki")
       .then((r) => r.json())
-      .then((j) => setInviteLink(j.link || ""))
+      .then((j) => { setInviteLink(j.link || ""); setWebLink(j.webLink || ""); })
       .catch(() => {});
   }, []);
 
   const inviteMessage = `Merhaba! Ödev takibi için Telegram botuna bu linkten giriş yap: ${inviteLink}\n\nLinke tıkla, "Başlat"a bas ve adını soyadını yaz.`;
 
-  async function kopyala(text: string, which: "link" | "msg") {
+  async function kopyala(text: string, which: "link" | "msg" | "web") {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(which);
@@ -154,6 +155,19 @@ export default function OgrencilerPage() {
                 {copied === "msg" ? <Check size={16} /> : <Copy size={16} />}{" "}
                 {copied === "msg" ? "Kopyalandı" : "Öğrenciye gönderilecek mesajı kopyala"}
               </Button>
+              <div className="border-t border-ink-100 pt-3">
+                <p className="font-medium text-ink-900">Uygulamadan kayıt (Telegram'sız)</p>
+                <p className="mt-1">
+                  Bu linkten öğrenci ad soyad, e-posta ve şifresiyle kayıt olur. Kaydı <b>sen onaylayana kadar</b>{" "}
+                  öğrenci giriş yapamaz; onay için "Kayıt talepleri" sayfasına bak.
+                </p>
+                <div className="mt-2 break-all rounded-md border border-ink-200 bg-ink-50 p-3 text-xs text-ink-900">
+                  {webLink || "Yükleniyor…"}
+                </div>
+                <Button variant="secondary" className="mt-2 w-full" disabled={!webLink} onClick={() => kopyala(webLink, "web")}>
+                  {copied === "web" ? <Check size={16} /> : <Copy size={16} />} {copied === "web" ? "Kopyalandı" : "Kayıt linkini kopyala"}
+                </Button>
+              </div>
             </div>
           </DialogContent>
         </Dialog>
