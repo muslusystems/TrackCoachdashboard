@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 // Öğrencinin en son atamasını geri alır, blok koça iade edilir: { ledger_id }
+// Yalnızca öğrenci atamadan sonra hiçbir şey çözmediyse (kullanılmamış kredi) geri alınabilir.
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
@@ -33,6 +34,23 @@ export async function POST(req: Request) {
     .limit(1);
   if (later && later.length > 0) {
     return NextResponse.json({ error: "Önce öğrencinin daha yeni atamasını geri al" }, { status: 400 });
+  }
+
+  // Kullanılmış krediye iade yok: atamadan sonra öğrenci teslim yaptıysa ya da bir test başlattıysa geri alınamaz.
+  const since = row.created_at;
+  const [{ count: subCount }, { count: testCount }] = await Promise.all([
+    supabaseAdmin
+      .from("submissions").select("id", { count: "exact", head: true })
+      .eq("student_id", row.student_id).gt("created_at", since),
+    supabaseAdmin
+      .from("student_assignments").select("id", { count: "exact", head: true })
+      .eq("student_id", row.student_id).gt("started_at", since),
+  ]);
+  if ((subCount || 0) > 0 || (testCount || 0) > 0) {
+    return NextResponse.json(
+      { error: "Öğrenci bu krediyi kullanmaya başladığı için geri alınamaz. Yalnızca hiç kullanılmamış atamalar geri alınır." },
+      { status: 400 }
+    );
   }
 
   // Koşullu işaretleme: aynı atama iki kez iade edilemesin

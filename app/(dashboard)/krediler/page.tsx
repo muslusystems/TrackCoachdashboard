@@ -140,7 +140,7 @@ export default function KredilerPage() {
   }
 
   async function geriAl(h: HistoryRow) {
-    if (!window.confirm(`${h.student_name} için yapılan atama geri alınacak, kredi bakiyene iade edilecek. Onaylıyor musun?`)) return;
+    if (!window.confirm(`${h.student_name} için yapılan atama geri alınacak, kredi bakiyene iade edilecek. Yalnızca öğrenci hiçbir şey çözmediyse geri alınabilir. Onaylıyor musun?`)) return;
     setError("");
     setMsg("");
     const res = await fetch("/api/kredi/geri-al", {
