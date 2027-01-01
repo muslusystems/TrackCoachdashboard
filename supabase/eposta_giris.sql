@@ -16,3 +16,8 @@ create table if not exists student_registrations (
 create unique index if not exists student_registrations_email_uq on student_registrations (lower(email));
 create index if not exists student_registrations_coach_idx on student_registrations(coach_id, created_at desc);
 alter table student_registrations enable row level security;
+
+-- Şifre sıfırlama: öğrenci istek gönderir, koç tek kullanımlık bağlantı üretir.
+alter table students add column if not exists reset_requested_at timestamptz;
+alter table students add column if not exists reset_token_hash text;
+alter table students add column if not exists reset_expires_at timestamptz;

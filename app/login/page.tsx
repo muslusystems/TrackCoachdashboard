@@ -36,10 +36,20 @@ function EmailLogin() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [forgot, setForgot] = useState(false);
+  const [sent, setSent] = useState(false);
   const inp = "flex h-11 w-full rounded-md border border-ink-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-signal-400";
+
+  async function requestReset() {
+    if (!email.trim()) return setErr("Önce e-postanı yaz.");
+    setBusy(true); setErr("");
+    await fetch("/api/sifre/istek", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) }).catch(() => {});
+    setBusy(false); setSent(true);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (forgot) return requestReset();
     setBusy(true); setErr("");
     const r = await fetch("/api/auth/ogrenci-giris", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
     const d = await r.json().catch(() => ({}));
@@ -52,9 +62,11 @@ function EmailLogin() {
     <form onSubmit={submit} className="mt-5 space-y-3 border-t border-ink-100 pt-5 text-left">
       <p className="text-center text-sm text-ink-400">ya da e-posta ve şifrenle giriş yap</p>
       <input className={inp} type="email" placeholder="E-posta" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-      <input className={inp} type="password" placeholder="Şifre" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+      {!forgot && <input className={inp} type="password" placeholder="Şifre" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />}
       {err && <p className="text-sm text-red-600">{err}</p>}
-      <button disabled={busy} className="w-full rounded-xl border border-ink-200 bg-white px-4 py-3 text-sm font-medium text-ink-900 hover:bg-ink-50 disabled:opacity-60">{busy ? "Giriş yapılıyor…" : "E-posta ile giriş yap"}</button>
+      {sent && <p className="text-sm text-progress-700">İstek koçuna iletildi (bu e-posta kayıtlıysa). Koçun sana yeni şifre bağlantısı gönderecek.</p>}
+      <button disabled={busy} className="w-full rounded-xl border border-ink-200 bg-white px-4 py-3 text-sm font-medium text-ink-900 hover:bg-ink-50 disabled:opacity-60">{busy ? "Bekle…" : forgot ? "Koçuma şifre sıfırlama isteği gönder" : "E-posta ile giriş yap"}</button>
+      <button type="button" onClick={() => { setForgot(!forgot); setErr(""); setSent(false); }} className="block w-full text-center text-xs text-signal-700 underline">{forgot ? "Girişe dön" : "Şifremi unuttum"}</button>
     </form>
   );
 }

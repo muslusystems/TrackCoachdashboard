@@ -48,7 +48,10 @@ export default async function DashboardLayout({
   try {
     const { count } = await supabaseAdmin
       .from("student_registrations").select("id", { count: "exact", head: true }).eq("coach_id", session.coachId);
-    regCount = count || 0;
+    const { count: rc } = await supabaseAdmin
+      .from("students").select("id", { count: "exact", head: true })
+      .eq("coach_id", session.coachId).is("deleted_at", null).not("reset_requested_at", "is", null);
+    regCount = (count || 0) + (rc || 0);
   } catch {
     regCount = 0;
   }
