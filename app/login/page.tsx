@@ -53,7 +53,11 @@ function EmailLogin() {
     setBusy(true); setErr("");
     const r = await fetch("/api/auth/ogrenci-giris", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
     const d = await r.json().catch(() => ({}));
-    if (r.ok) { router.push("/ogrenci"); return; }
+    if (r.ok) {
+      try { localStorage.setItem(ROLE_KEY, "student"); } catch {}
+      router.push("/ogrenci");
+      return;
+    }
     setBusy(false);
     setErr(d.error || "Giriş yapılamadı");
   }
@@ -81,6 +85,7 @@ export default function LoginPage() {
   const [state, setState] = useState<LoginState>("idle");
   const [deepLink, setDeepLink] = useState<string | null>(null);
   const [role, setRole] = useState<Role>("coach");
+  const [fixedRole, setFixedRole] = useState(false);
   const nonceRef = useRef<string | null>(null);
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -141,9 +146,18 @@ export default function LoginPage() {
   // Telegram'a gidip dönünce sayfa yeniden yüklenmiş ya da arka planda dondurulmuş olabilir:
   // bekleyen girişi hatırla ve uygulama öne gelir gelmez hemen kontrol et.
   useEffect(() => {
+    // Öğrenci bağlantısından geldiyse (?rol=ogrenci) seçim sorulmaz; aksi halde son kullanılan rol hatırlanır.
+    let fromLink = false;
     try {
-      if (new URLSearchParams(window.location.search).get("rol") === "ogrenci") setRole("student");
+      fromLink = new URLSearchParams(window.location.search).get("rol") === "ogrenci";
     } catch {}
+    if (fromLink) {
+      setRole("student");
+      setFixedRole(true);
+      try { localStorage.setItem(ROLE_KEY, "student"); } catch {}
+    } else {
+      setRole(loadRole());
+    }
     const saved = loadNonce();
     if (saved) {
       setRole(loadRole());
@@ -190,7 +204,16 @@ export default function LoginPage() {
             : "Koç panelinize erişmek için Telegram hesabınızla giriş yapın."}
         </p>
 
-        {state === "idle" && (
+        {state === "idle" && fixedRole && (
+          <p className="mt-3 text-xs text-ink-400">
+            Koç musun?{" "}
+            <a href="/login" className="text-signal-700 underline" onClick={() => { try { localStorage.setItem(ROLE_KEY, "coach"); } catch {} }}>
+              Koç girişi
+            </a>
+          </p>
+        )}
+
+        {state === "idle" && !fixedRole && (
           <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-ink-50 p-1 text-sm" role="group" aria-label="Giriş türü">
             {(
               [
