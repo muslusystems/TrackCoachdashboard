@@ -56,7 +56,7 @@ export default function KayitTalepleriPage() {
 
   return (
     <div>
-      <PageHeader icon={UserPlus} title="Kayıt talepleri" description="Kayıt linkinden gelen öğrenciler ve şifre sıfırlama istekleri. Onaylamadıkça yeni kayıtlar giriş yapamaz." />
+      <PageHeader icon={UserPlus} title="Kayıt talepleri" description="Kayıt linkinden gelen öğrenciler ve e-postası ulaşmayan şifre sıfırlama istekleri. Onaylamadıkça yeni kayıtlar giriş yapamaz." />
       {err && <p className="mb-3 text-sm text-red-600">{err}</p>}
       {(resets.length > 0 || Object.keys(links).length > 0) && (
         <div className="mb-6 space-y-3">
