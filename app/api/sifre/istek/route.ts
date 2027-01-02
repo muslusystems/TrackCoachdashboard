@@ -21,6 +21,28 @@ export async function POST(req: Request) {
   const ok = NextResponse.json({ ok: true });
   if (!email || tooMany("sifre-istek-ip:" + ip, 10, 60 * 60 * 1000) || tooMany("sifre-istek:" + email, 5, 24 * 60 * 60 * 1000)) return ok;
 
+  // Koç: yalnızca e-postaya bağlantı gider (Telegram'dan kayıtlı, e-postası olan koçlar da böylece ilk şifrelerini belirler).
+  if (b.role === "coach") {
+    const { data: coach } = await supabaseAdmin.from("coaches").select("id, name").ilike("email", email).limit(1).maybeSingle();
+    if (!coach) return ok;
+    const token = crypto.randomBytes(32).toString("hex");
+    const link = `${new URL(req.url).origin}/sifre-yenile?t=${token}`;
+    const nm = (coach as any).name || "Koç";
+    const sentMail = await sendMail({
+      to: email,
+      subject: "TrackCoach şifre belirleme",
+      text: `Merhaba ${nm},\n\nŞifreni belirlemek için bu bağlantıyı aç (2 saat geçerli, tek kullanımlık):\n${link}\n\nBu isteği sen yapmadıysan bu e-postayı yok sayabilirsin.`,
+      html: `<p>Merhaba ${esc(nm)},</p><p>Şifreni belirlemek için aşağıdaki düğmeye tıkla (2 saat geçerli, tek kullanımlık):</p><p><a href="${link}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none">Yeni şifre belirle</a></p><p style="color:#666;font-size:13px">Bağlantı çalışmazsa şu adresi tarayıcına yapıştır:<br>${link}</p><p style="color:#666;font-size:13px">Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin.</p>`,
+    });
+    if (sentMail) {
+      await supabaseAdmin.from("coaches").update({
+        reset_token_hash: crypto.createHash("sha256").update(token).digest("hex"),
+        reset_expires_at: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      }).eq("id", (coach as any).id);
+    }
+    return ok;
+  }
+
   const { data: stu } = await supabaseAdmin
     .from("students").select("id, name_surname, coach_id")
     .ilike("email", email).is("deleted_at", null).limit(1).maybeSingle();
