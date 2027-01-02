@@ -30,7 +30,7 @@ function loadRole(): Role {
   }
 }
 
-function EmailLogin() {
+function EmailLogin({ role }: { role: Role }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,7 +43,7 @@ function EmailLogin() {
   async function requestReset(koc = false) {
     if (!email.trim()) return setErr("Önce e-postanı yaz.");
     setBusy(true); setErr("");
-    await fetch("/api/sifre/istek", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, koc }) }).catch(() => {});
+    await fetch("/api/sifre/istek", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, koc, role }) }).catch(() => {});
     setBusy(false); setSent(true);
   }
 
@@ -51,11 +51,11 @@ function EmailLogin() {
     e.preventDefault();
     if (forgot) return requestReset(false);
     setBusy(true); setErr("");
-    const r = await fetch("/api/auth/ogrenci-giris", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
+    const r = await fetch(role === "coach" ? "/api/auth/koc-giris" : "/api/auth/ogrenci-giris", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
     const d = await r.json().catch(() => ({}));
     if (r.ok) {
-      try { localStorage.setItem(ROLE_KEY, "student"); } catch {}
-      router.push("/ogrenci");
+      try { localStorage.setItem(ROLE_KEY, role); } catch {}
+      router.push(role === "coach" ? "/ogrenciler" : "/ogrenci");
       return;
     }
     setBusy(false);
@@ -201,7 +201,7 @@ export default function LoginPage() {
         <p className="mt-2 text-sm text-ink-400">
           {role === "student"
             ? "Ödevlerine ulaşmak için giriş yap."
-            : "Koç panelinize erişmek için Telegram hesabınızla giriş yapın."}
+            : "Koç panelinize Telegram ya da e-posta ve şifrenizle giriş yapın."}
         </p>
 
         {state === "idle" && fixedRole && (
@@ -246,7 +246,13 @@ export default function LoginPage() {
           </button>
         )}
 
-        {state === "idle" && role === "student" && <EmailLogin />}
+        {state === "idle" && <EmailLogin key={role} role={role} />}
+        {state === "idle" && role === "coach" && (
+          <p className="mt-4 text-xs text-ink-400">
+            Koç hesabın yok mu?{" "}
+            <a href="/koc-kayit" className="text-signal-700 underline">Koç olarak başvur</a>
+          </p>
+        )}
 
         {state === "waiting" && deepLink && (
           <div className="mt-6">

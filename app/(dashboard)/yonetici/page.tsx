@@ -19,6 +19,57 @@ type Row = {
   created_at: string;
 };
 
+type Reg = { id: string; name: string; email: string; created_at: string };
+
+function KocBasvurulari({ onChanged }: { onChanged: () => void }) {
+  const [items, setItems] = useState<Reg[]>([]);
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+
+  async function load() {
+    const r = await fetch("/api/yonetici/koc-kayitlari").then((x) => x.json()).catch(() => null);
+    setItems(r?.items || []);
+  }
+  useEffect(() => { load(); }, []);
+
+  async function act(id: string, action: "onayla" | "reddet") {
+    if (action === "reddet" && !confirm("Başvuru silinsin mi?")) return;
+    setBusy(id); setMsg("");
+    const r = await fetch(`/api/yonetici/koc-kayitlari/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy("");
+    if (!r.ok) { setMsg(j.error || "İşlem başarısız"); return; }
+    if (action === "onayla") {
+      setMsg(
+        (j.folders ? "Koç eklendi, Drive klasörleri oluşturuldu." : "Koç eklendi ama Drive klasörleri oluşturulamadı (n8n akışını kontrol et).") +
+        (j.mailed ? " Koça e-posta gitti." : " Koça e-posta gönderilemedi, ona haber ver.")
+      );
+      onChanged();
+    }
+    load();
+  }
+
+  if (!items.length && !msg) return null;
+  return (
+    <Card className="mb-6">
+      <CardContent className="space-y-3 p-5">
+        <p className="font-medium text-ink-900">Koç başvuruları {items.length > 0 && <span className="ml-1 rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold text-white">{items.length}</span>}</p>
+        {msg && <p className="text-sm text-ink-600">{msg}</p>}
+        {items.map((it) => (
+          <div key={it.id} className="flex flex-wrap items-center gap-3 border-t border-ink-100 pt-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-ink-900">{it.name}</p>
+              <p className="text-xs text-ink-400">{it.email}</p>
+            </div>
+            <Button disabled={busy === it.id} onClick={() => act(it.id, "onayla")}>{busy === it.id ? "…" : "Onayla"}</Button>
+            <Button variant="secondary" disabled={busy === it.id} onClick={() => act(it.id, "reddet")}>Reddet</Button>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
 const PACKAGES = [200, 400, 600];
 const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const REASONS: Record<string, string> = {
@@ -107,6 +158,7 @@ export default function YoneticiPage() {
         title="Yönetici"
         description="Kayıtlı koçlar ve kredi bakiyeleri. Elle kredi ekle ya da çıkar."
       />
+      <KocBasvurulari onChanged={load} />
       {loading ? (
         <p className="text-sm text-ink-400">Yükleniyor…</p>
       ) : error ? (

@@ -12,6 +12,7 @@ function Form() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
+  const [role, setRole] = useState("student");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -19,7 +20,7 @@ function Form() {
     const r = await fetch("/api/sifre/yenile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: t, password }) });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
-    if (r.ok) setDone(true); else setErr(d.error || "Şifre değiştirilemedi");
+    if (r.ok) { setRole(d.role || "student"); setDone(true); } else setErr(d.error || "Şifre değiştirilemedi");
   }
 
   return (
@@ -29,8 +30,8 @@ function Form() {
         {done ? (
           <div className="mt-4 space-y-3 text-center text-sm text-ink-600">
             <p className="text-lg">✅</p>
-            <p>Şifren değişti. Ödevlerin ve sonuçların olduğu gibi duruyor.</p>
-            <Link href="/login?rol=ogrenci" className="inline-block text-signal-700 underline">Giriş yap</Link>
+            <p>{role === "coach" ? "Şifren kaydedildi. Artık e-postan ve şifrenle giriş yapabilirsin." : "Şifren değişti. Ödevlerin ve sonuçların olduğu gibi duruyor."}</p>
+            <Link href={role === "coach" ? "/login" : "/login?rol=ogrenci"} className="inline-block text-signal-700 underline">Giriş yap</Link>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-4 space-y-3">
