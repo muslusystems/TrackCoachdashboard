@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Users, GraduationCap, FileUp, FileText, BellRing, ShieldCheck, Wallet, MessageSquareWarning, Settings, BookOpen, UserPlus } from "lucide-react";
+import { Users, GraduationCap, FileUp, FileText, BellRing, ShieldCheck, Wallet, MessageSquareWarning, Settings, BookOpen, UserPlus, FileBarChart } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/uyarilar", label: "Dikkat Panosu", icon: BellRing },
@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { href: "/odev-ata", label: "Ödev Ata", icon: FileUp },
   { href: "/calisma-notlari", label: "Çalışma Notları", icon: BookOpen },
   { href: "/odevler", label: "Ödevler", icon: FileText },
+  { href: "/haftalik-rapor", label: "Haftalık Rapor", icon: FileBarChart },
   { href: "/kayit-talepleri", label: "Kayıt talepleri", icon: UserPlus },
   { href: "/itirazlar", label: "İtirazlar", icon: MessageSquareWarning },
   { href: "/krediler", label: "Krediler", icon: Wallet },
